@@ -2,17 +2,42 @@
 <html lang="en">
   <head>
     <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+    <meta name="theme-color" content="#000000" />
+    <script>
+      // Pick Day/Night before the page paints, so there is no flash of the wrong theme.
+      // Same rules as src/theme.js: saved choice, otherwise Auto (Day 7am-7pm).
+      ;(function () {
+        var choice = 'auto'
+        try {
+          choice = localStorage.getItem('alharoun-theme') || 'auto'
+        } catch (e) {}
+        var hour = new Date().getHours()
+        var theme = choice === 'day' || choice === 'night' ? choice : hour >= 7 && hour < 19 ? 'day' : 'night'
+        document.documentElement.setAttribute('data-theme', theme)
+        document.querySelector('meta[name="theme-color"]').setAttribute('content', theme === 'day' ? '#f7f5f0' : '#000000')
+      })()
+    </script>
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
+
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-    <link href="https://fonts.googleapis.com/css2?family=Sora:wght@400;600;800&display=swap" rel="stylesheet" />
-    <title>Al Haroun | Mercedes-Benz, duty-paid</title>
-    <meta name="description" content="Mercedes-Benz, duty-paid. Sourced for Abuja. Build your dream Mercedes in 3D, play the daily game, and buy through Al Haroun on WhatsApp." />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@500;600&family=Inter:wght@400;500;600&display=swap"
+      rel="stylesheet"
+    />
+
+    <title>Al Haroun | Mercedes-Benz, duty-paid in Abuja</title>
+    <meta name="description" content="Duty-paid Mercedes-Benz, sourced and inspected for Abuja. Browse cars, build your dream Mercedes in 3D and buy through Al Haroun on WhatsApp." />
+
     <meta property="og:type" content="website" />
-    <meta property="og:title" content="Al Haroun | Mercedes-Benz, duty-paid" />
-    <meta property="og:description" content="Build your dream Mercedes in 3D. Sourced for Abuja." />
+    <meta property="og:site_name" content="Al Haroun" />
+    <meta property="og:title" content="Al Haroun | Mercedes-Benz, duty-paid in Abuja" />
+    <meta property="og:description" content="Browse cars and build your dream Mercedes in 3D. Sourced, inspected and delivered duty-paid in Abuja." />
     <meta property="og:image" content="https://alharoun-site.vercel.app/preview.jpg" />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
     <meta property="og:url" content="https://alharoun-site.vercel.app/" />
     <meta name="twitter:card" content="summary_large_image" />
   </head>

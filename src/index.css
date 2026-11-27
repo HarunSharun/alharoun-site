@@ -1,91 +1,2494 @@
+/* =============================================================================
+   Al Haroun — site styles
+   1. Design tokens        6. Navigation           11. Inventory page
+   2. Base                 7. Home: hero           12. Builder page
+   3. Typography           8. Home: sections       13. Footer
+   4. Layout               9. Home: image bands    14. Motion
+   5. Buttons & controls  10. Cards                15. Reduced motion
+   ========================================================================== */
+
+/* 1. Design tokens ---------------------------------------------------------- */
 :root {
-  --bg: #0E0F12;
-  --panel: #1A1C21;
-  --text: #F2EFEA;
-  --muted: #B9B5AD;
-  --gold: #C9A24B;
+  /* Colour: black, near-black, white, gold. Nothing else. */
+  --bg: #000;
+  --bg-2: #080808;
+  --surface: #0e0e0e;
+  --panel: #0e0e0e; /* old name, still used in a few places */
+  --line: rgba(255, 255, 255, 0.1);
+  --line-strong: rgba(255, 255, 255, 0.28);
+  --text: #fff;
+  --text-soft: rgba(255, 255, 255, 0.8);
+  --muted: rgba(255, 255, 255, 0.62);
+  --faint: rgba(255, 255, 255, 0.45);
+  --gold: #c9a24b;
+  --gold-hi: #d9b865;
+  --gold-line: rgba(201, 162, 75, 0.45);
+  --on-gold: #000; /* text on gold buttons and badges */
+  --wrong: #d9806f; /* a wrong answer in the Guess game */
+
+  /* Surfaces that used to be hardcoded */
+  --nav-bg: #000;
+  --footer-bg: #040404;
+  --media-bg: #111;
+  --stripe-a: #141414;
+  --stripe-b: #101010;
+  --hero-glow: rgba(255, 255, 255, 0.09);
+  --cue-track: rgba(255, 255, 255, 0.18);
+  --viewer-bg: radial-gradient(ellipse at 50% 45%, #1e1e1e 0%, #070707 75%);
+  --viewer-bg-warm: radial-gradient(ellipse at 50% 62%, #4a4541 0%, #2a2725 55%, #141312 100%);
+  color-scheme: dark;
+
+  /* Type */
+  --font-display: 'Cormorant Garamond', Georgia, 'Times New Roman', serif;
+  --font-body: 'Inter', system-ui, -apple-system, 'Segoe UI', sans-serif;
+  --fs-display: clamp(2.75rem, 1.4rem + 4.2vw, 5rem);
+  --fs-h2: clamp(2.25rem, 1.5rem + 2.6vw, 3.75rem);
+  --fs-h3: clamp(1.4rem, 1.25rem + 0.5vw, 1.75rem);
+  --fs-lead: clamp(1.05rem, 1rem + 0.3vw, 1.25rem);
+  --fs-body: 1rem;
+  --fs-small: 0.875rem;
+  --fs-caption: 0.75rem;
+
+  /* Spacing scale (4px base) */
+  --s-1: 4px;
+  --s-2: 8px;
+  --s-3: 12px;
+  --s-4: 16px;
+  --s-5: 24px;
+  --s-6: 32px;
+  --s-7: 48px;
+  --s-8: 64px;
+  --s-9: 96px;
+  --s-10: 128px;
+  --section-y: clamp(72px, 10vw, 140px);
+
+  /* Layout */
+  --max-w: 1280px;
+  --gutter: clamp(16px, 4vw, 48px);
+  --nav-h: 72px;
+  --radius: 4px;
+
+  /* Motion */
+  --ease: cubic-bezier(0.2, 0.7, 0.2, 1);
 }
 
-* { box-sizing: border-box; }
+/* Day theme: off-white backgrounds, near-black text, deeper gold.
+   Contrast on the off-white background: text 17:1, muted 6.6:1, faint 4.7:1,
+   gold text 5.3:1, white text on gold buttons 5.7:1 (all at least 4.5:1). */
+:root[data-theme='day'] {
+  --bg: #f7f5f0;
+  --bg-2: #efebe3;
+  --surface: #fffdf9;
+  --panel: #fffdf9;
+  --line: rgba(17, 17, 17, 0.12);
+  --line-strong: rgba(17, 17, 17, 0.3);
+  --text: #111;
+  --text-soft: rgba(17, 17, 17, 0.84);
+  --muted: rgba(17, 17, 17, 0.7);
+  --faint: rgba(17, 17, 17, 0.6);
+  --gold: #7f6119;
+  --gold-hi: #6b5113;
+  --gold-line: rgba(127, 97, 25, 0.4);
+  --on-gold: #fff;
+  --wrong: #a3402f;
+
+  --nav-bg: #f7f5f0;
+  --footer-bg: #efebe3;
+  --media-bg: #e6e2d9;
+  --stripe-a: #ece8df;
+  --stripe-b: #e4dfd4;
+  --hero-glow: rgba(127, 97, 25, 0.08);
+  --cue-track: rgba(17, 17, 17, 0.18);
+  --viewer-bg: radial-gradient(ellipse at 50% 45%, #ffffff 0%, #e4e0d7 75%);
+  --viewer-bg-warm: radial-gradient(ellipse at 50% 62%, #ffffff 0%, #ece7de 55%, #d9d2c5 100%);
+  color-scheme: light;
+}
+
+/* Photo bands and photo overlays stay dark in both themes (white text on a darkened photo). */
+.band,
+.inv-count {
+  --text: #fff;
+  --text-soft: rgba(255, 255, 255, 0.8);
+  --muted: rgba(255, 255, 255, 0.62);
+  --line-strong: rgba(255, 255, 255, 0.28);
+  --gold: #c9a24b;
+  --gold-hi: #d9b865;
+  --on-gold: #000;
+  color: var(--text);
+}
+
+/* Smooth fade between themes. The class is added only for a moment while switching,
+   so it never slows down the site's other hover effects. */
+html.theme-fade,
+html.theme-fade *,
+html.theme-fade *::before,
+html.theme-fade *::after {
+  transition: background-color 0.5s ease, color 0.5s ease, border-color 0.5s ease, fill 0.5s ease !important;
+}
+
+/* 2. Base ------------------------------------------------------------------- */
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html {
+  -webkit-text-size-adjust: 100%;
+}
 
 body {
   margin: 0;
   background: var(--bg);
   color: var(--text);
-  font-family: 'Sora', sans-serif;
+  font-family: var(--font-body);
+  font-size: var(--fs-body);
+  line-height: 1.6;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
 }
 
-a { color: var(--gold); }
-button { font-family: inherit; cursor: pointer; }
+img {
+  max-width: 100%;
+}
 
-.nav {
+/* <picture> wraps WebP photos; let the inner <img> be styled as if it stood alone. */
+picture {
+  display: contents;
+}
+
+a {
+  color: var(--gold);
+}
+
+button {
+  font-family: inherit;
+  cursor: pointer;
+}
+
+::selection {
+  background: var(--gold);
+  color: var(--on-gold);
+}
+
+:focus-visible {
+  outline: 2px solid var(--gold);
+  outline-offset: 3px;
+}
+
+.skip-link {
+  position: absolute;
+  left: var(--s-4);
+  top: -100px;
+  z-index: 200;
+  padding: var(--s-3) var(--s-4);
+  background: var(--gold);
+  color: var(--on-gold);
+  font-weight: 600;
+  text-decoration: none;
+}
+.skip-link:focus {
+  top: var(--s-4);
+}
+
+/* 3. Typography ------------------------------------------------------------- */
+h1,
+h2,
+h3 {
+  font-family: var(--font-display);
+  font-weight: 500;
+  line-height: 1.08;
+  letter-spacing: -0.01em;
+  margin: 0 0 var(--s-4);
+}
+h1,
+.display {
+  font-size: var(--fs-display);
+  line-height: 1.02;
+}
+h2 {
+  font-size: var(--fs-h2);
+}
+h3 {
+  font-size: var(--fs-h3);
+  font-weight: 600;
+  line-height: 1.2;
+}
+
+.eyebrow {
   display: flex;
   align-items: center;
-  justify-content: space-between;
-  gap: 16px;
-  flex-wrap: wrap;
-  padding: 20px 32px;
+  gap: var(--s-3);
+  margin: 0 0 var(--s-4);
+  color: var(--gold);
+  font-family: var(--font-body);
+  font-size: var(--fs-caption);
+  font-weight: 500;
+  letter-spacing: 0.28em;
+  text-transform: uppercase;
 }
-.logo { font-weight: 800; letter-spacing: 2px; text-decoration: none; color: var(--text); }
-.nav-links { display: flex; gap: 24px; }
+.eyebrow::before {
+  content: '';
+  width: 28px;
+  height: 1px;
+  background: currentColor;
+  flex-shrink: 0;
+}
 
-.page { padding: 24px 32px; max-width: 1200px; margin: 0 auto; }
+.lead {
+  font-size: var(--fs-lead);
+  line-height: 1.6;
+  color: var(--text-soft);
+  margin: 0;
+  max-width: 52ch;
+}
+.muted {
+  color: var(--muted);
+}
+.caption {
+  font-size: var(--fs-caption);
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
 
-.btn {
-  background: var(--gold);
-  color: var(--bg);
-  border: 0;
-  border-radius: 8px;
-  padding: 14px 24px;
-  font-weight: 600;
-  font-size: 16px;
-  min-height: 44px;
+.prose p {
+  font-size: 1.0625rem;
+  line-height: 1.8;
+  color: var(--text-soft);
+  margin: 0 0 var(--s-5);
+  max-width: 62ch;
+}
+.prose p:last-child {
+  margin-bottom: 0;
+}
+
+/* Gold underline that draws in on hover. */
+.link-u {
+  color: inherit;
   text-decoration: none;
+  background-image: linear-gradient(var(--gold), var(--gold));
+  background-repeat: no-repeat;
+  background-position: 0 100%;
+  background-size: 0 1px;
+  padding-bottom: 2px;
+  transition: background-size 0.4s var(--ease), color 0.3s;
+}
+.link-u:hover,
+.link-u:focus-visible {
+  background-size: 100% 1px;
+  color: var(--text);
+}
+.caption-link {
+  font-size: var(--fs-caption);
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: var(--gold);
+}
+.caption-link:hover {
+  color: var(--gold-hi);
+}
+
+/* 4. Layout ----------------------------------------------------------------- */
+.container {
+  width: 100%;
+  max-width: var(--max-w);
+  margin-inline: auto;
+  padding-inline: var(--gutter);
+}
+
+/* Inner pages (Browse, Build, Guess) sit below the fixed nav. */
+.page {
+  max-width: var(--max-w);
+  margin: 0 auto;
+  padding: calc(var(--nav-h) + clamp(32px, 6vw, 72px)) var(--gutter) clamp(64px, 8vw, 120px);
+}
+
+.section {
+  padding: var(--section-y) 0;
+  scroll-margin-top: var(--nav-h);
+}
+.section-tight {
+  padding: clamp(48px, 6vw, 88px) 0;
+}
+.section-alt {
+  background: var(--bg-2);
+  border-block: 1px solid var(--line);
+}
+.section-head {
+  max-width: 760px;
+  margin-bottom: clamp(32px, 5vw, 64px);
+}
+.section-head h2 {
+  margin: 0;
+}
+.section-head .lead {
+  margin-top: var(--s-4);
+}
+.section-cta {
+  display: flex;
+  justify-content: center;
+  margin-top: var(--s-7);
+}
+
+/* Heading on the left, content on the right. */
+.split {
+  display: grid;
+  grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
+  gap: clamp(32px, 6vw, 96px);
+  align-items: start;
+}
+.split .section-head {
+  margin-bottom: var(--s-5);
+}
+
+.row {
+  display: flex;
+  gap: var(--s-3);
+  flex-wrap: wrap;
+}
+.btn-row {
+  display: flex;
+  gap: var(--s-4);
+  flex-wrap: wrap;
+}
+
+@media (max-width: 900px) {
+  .split {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+/* 5. Buttons & controls ------------------------------------------------------ */
+.btn {
   display: inline-flex;
   align-items: center;
   justify-content: center;
+  gap: var(--s-3);
+  min-height: 48px;
+  padding: 0 28px;
+  border: 1px solid var(--gold);
+  border-radius: 2px;
+  background: var(--gold);
+  color: var(--on-gold);
+  font-family: var(--font-body);
+  font-size: var(--fs-caption);
+  font-weight: 600;
+  line-height: 1;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  text-decoration: none;
+  text-align: center;
+  white-space: nowrap;
+  transition: background-color 0.3s, border-color 0.3s, color 0.3s, transform 0.2s;
 }
-.btn-ghost { background: transparent; color: var(--text); border: 1px solid var(--text); }
+.btn:hover {
+  background: var(--gold-hi);
+  border-color: var(--gold-hi);
+}
+.btn:active {
+  transform: translateY(1px);
+}
+.btn-ghost {
+  background: transparent;
+  color: var(--text);
+  border-color: var(--line-strong);
+}
+.btn-ghost:hover {
+  background: transparent;
+  border-color: var(--gold);
+  color: var(--gold);
+}
+.btn-sm {
+  min-height: 40px;
+  padding: 0 20px;
+}
+.btn-block {
+  width: 100%;
+}
 
 .chip {
-  background: var(--panel);
-  color: var(--text);
-  border: 0;
-  border-radius: 20px;
-  padding: 8px 16px;
   min-height: 44px;
+  padding: 0 18px;
+  border: 1px solid var(--line-strong);
+  border-radius: 2px;
+  background: transparent;
+  color: var(--text);
+  font-size: var(--fs-caption);
+  font-weight: 500;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  transition: border-color 0.3s, color 0.3s, background-color 0.3s;
 }
-.chip.active { background: var(--gold); color: var(--bg); font-weight: 600; }
-
-.card { background: var(--panel); border-radius: 12px; padding: 24px; }
-.muted { color: var(--muted); }
-.row { display: flex; gap: 16px; flex-wrap: wrap; }
-
-.hero { display: flex; gap: 48px; align-items: center; flex-wrap: wrap; }
-.hero-text { flex: 1 1 420px; }
-.hero h1 { font-size: clamp(32px, 5vw, 56px); line-height: 1.1; margin: 0 0 16px; }
-.hero-car { flex: 1 1 420px; }
-
-.grid3 {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
-  gap: 24px;
-  margin-top: 48px;
+.chip:hover {
+  border-color: var(--gold);
+}
+.chip.active {
+  background: var(--gold);
+  border-color: var(--gold);
+  color: var(--on-gold);
+  font-weight: 600;
 }
 
-.builder { display: flex; gap: 48px; flex-wrap: wrap; }
-.builder-view {
-  flex: 2 1 520px;
-  background: var(--panel);
-  border-radius: 16px;
-  padding: 16px;
+.swatch {
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  border: 2px solid transparent;
+  box-shadow: 0 0 0 1px var(--line-strong);
+  transition: transform 0.2s;
+}
+.swatch:hover {
+  transform: scale(1.06);
+}
+.swatch.active {
+  border-color: var(--bg);
+  box-shadow: 0 0 0 2px var(--gold);
+}
+
+@media (max-width: 480px) {
+  .btn-row .btn {
+    flex: 1 1 100%;
+  }
+}
+
+/* 6. Navigation ------------------------------------------------------------- */
+.site-nav {
+  position: fixed;
+  inset: 0 0 auto;
+  z-index: 100;
+  height: var(--nav-h);
+  border-bottom: 1px solid transparent;
+  transition: background-color 0.4s, border-color 0.4s;
+}
+.site-nav.is-solid {
+  background: var(--nav-bg);
+  border-bottom-color: var(--line);
+}
+.nav-inner {
+  height: 100%;
   display: flex;
   align-items: center;
-  justify-content: center;
+  gap: var(--s-6);
 }
-.builder-panel { flex: 1 1 320px; display: flex; flex-direction: column; gap: 16px; }
+.logo {
+  font-family: var(--font-display);
+  font-size: 1.3rem;
+  font-weight: 600;
+  letter-spacing: 0.28em;
+  color: var(--text);
+  text-decoration: none;
+  white-space: nowrap;
+}
+.nav-links {
+  flex: 1;
+  display: flex;
+  justify-content: center;
+  gap: clamp(16px, 2vw, 32px);
+}
+.nav-link {
+  position: relative;
+  padding: var(--s-2) 0;
+  color: var(--text-soft);
+  font-size: var(--fs-caption);
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  text-decoration: none;
+  white-space: nowrap;
+  transition: color 0.3s;
+}
+.nav-link::after {
+  content: '';
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 1px;
+  background: var(--gold);
+  transform: scaleX(0);
+  transform-origin: left;
+  transition: transform 0.4s var(--ease);
+}
+.nav-link:hover,
+.nav-link.is-active {
+  color: var(--text);
+}
+.nav-link:hover::after,
+.nav-link.is-active::after {
+  transform: scaleX(1);
+}
 
-.swatch { width: 40px; height: 40px; border-radius: 50%; border: 2px solid transparent; }
-.swatch.active { border-color: var(--text); }
+.menu-toggle {
+  display: none;
+  align-items: center;
+  justify-content: center;
+  width: 44px;
+  height: 44px;
+  margin-left: auto;
+  margin-right: -10px;
+  border: 0;
+  background: transparent;
+  color: var(--text);
+}
 
-.footer { padding: 24px 32px; font-size: 12px; color: var(--muted); }
+/* Day / Night / Auto switch */
+.theme-toggle {
+  display: inline-flex;
+  flex-shrink: 0;
+  gap: 2px;
+  padding: 2px;
+  border: 1px solid var(--line-strong);
+  border-radius: 999px;
+}
+.theme-opt {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--s-2);
+  min-width: 32px;
+  height: 32px;
+  padding: 0 8px;
+  border: 0;
+  border-radius: 999px;
+  background: transparent;
+  color: var(--muted);
+  transition: color 0.3s, background-color 0.3s;
+}
+.theme-opt:hover {
+  color: var(--text);
+}
+.theme-opt.is-on {
+  background: var(--gold);
+  color: var(--on-gold);
+}
+/* Tooltip under each icon (mouse hover or keyboard focus) */
+.theme-opt::after {
+  content: attr(data-tip);
+  position: absolute;
+  top: calc(100% + 10px);
+  left: 50%;
+  transform: translate(-50%, -4px);
+  padding: 6px 10px;
+  border: 1px solid var(--line-strong);
+  border-radius: 2px;
+  background: var(--surface);
+  color: var(--text);
+  font-size: 11px;
+  letter-spacing: 0.04em;
+  white-space: nowrap;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.2s, transform 0.2s;
+}
+.theme-opt:hover::after,
+.theme-opt:focus-visible::after {
+  opacity: 1;
+  transform: translate(-50%, 0);
+}
+/* Mobile menu version: bigger, with words instead of tooltips */
+.theme-toggle.with-labels .theme-opt {
+  height: 44px;
+  padding: 0 18px;
+  font-size: var(--fs-caption);
+  font-weight: 600;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+}
+.theme-toggle.with-labels .theme-opt::after {
+  display: none;
+}
+
+.mobile-menu {
+  position: fixed;
+  inset: var(--nav-h) 0 0;
+  background: var(--nav-bg);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+.mobile-menu-inner {
+  min-height: 100%;
+  display: flex;
+  flex-direction: column;
+  padding-top: var(--s-5);
+  padding-bottom: var(--s-7);
+}
+.mobile-link {
+  padding: var(--s-3) 0;
+  border-bottom: 1px solid var(--line);
+  color: var(--text);
+  font-family: var(--font-display);
+  font-size: clamp(1.9rem, 7vw, 2.6rem);
+  line-height: 1.2;
+  text-decoration: none;
+  animation: menu-in 0.5s var(--ease) both;
+  animation-delay: calc(var(--i) * 50ms);
+}
+.mobile-link.is-active {
+  color: var(--gold);
+}
+.mobile-menu-foot {
+  margin-top: auto;
+  padding-top: var(--s-7);
+  display: grid;
+  gap: var(--s-4);
+  justify-items: center;
+}
+.mobile-menu-foot .caption {
+  text-decoration: none;
+}
+
+@keyframes menu-in {
+  from {
+    opacity: 0;
+    transform: translateY(12px);
+  }
+}
+
+@media (max-width: 1199px) {
+  .nav-links,
+  .nav-theme,
+  .nav-cta {
+    display: none;
+  }
+  .menu-toggle {
+    display: inline-flex;
+  }
+}
+@media (min-width: 1200px) {
+  .mobile-menu {
+    display: none;
+  }
+}
+/* Just above the switch to the menu button, tighten spacing so links, theme switch and WhatsApp fit. */
+@media (min-width: 1200px) and (max-width: 1320px) {
+  .nav-inner {
+    gap: var(--s-5);
+  }
+  .nav-links {
+    gap: 20px;
+  }
+}
+
+/* 7. Home: hero ------------------------------------------------------------- */
+.hero {
+  --hero-car-h: min(64svh, 620px);
+  position: relative;
+  min-height: 100vh;
+  min-height: 100svh;
+  display: flex;
+  align-items: center;
+  padding: calc(var(--nav-h) + var(--s-5)) 0 var(--s-9);
+  overflow: hidden;
+}
+.hero-glow {
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(ellipse 55% 50% at 68% 55%, var(--hero-glow), transparent 70%);
+  pointer-events: none;
+}
+.hero-inner {
+  position: relative;
+  display: grid;
+  grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
+  align-items: center;
+  gap: var(--s-6);
+}
+.hero-text .lead {
+  margin: var(--s-5) 0 var(--s-6);
+}
+.hero-text h1 {
+  margin: 0;
+}
+.hero-car {
+  min-width: 0;
+}
+
+/* Rotating 3D showcase (src/components/HeroShowcase.jsx) */
+.showcase-stage {
+  display: grid;
+}
+/* The car name: fades out as the lights go down, back in after they come up. */
+.showcase-slide {
+  grid-area: 1 / 1;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.5s ease; /* = DIM_MS in HeroShowcase.jsx */
+}
+.showcase-slide.is-visible {
+  opacity: 1;
+  pointer-events: auto;
+}
+.showcase-car {
+  touch-action: pan-y; /* a finger on the car still scrolls the page */
+}
+/* "Lights down, lights up" between cars. A layer in the page background colour (Day or Night)
+   with a soft radial edge. It is a little larger than the car area, so the solid middle covers
+   the whole car and only the fading edge spills outside (.hero clips it). */
+.showcase-dim {
+  position: absolute;
+  inset: -12% -10%;
+  background: radial-gradient(ellipse 50% 50% at 50% 50%, var(--bg) 78%, transparent 100%);
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.7s cubic-bezier(0.16, 1, 0.3, 1); /* lights up: ease-out, = REVEAL_MS */
+}
+.showcase-dim.is-on {
+  opacity: 1;
+  transition: opacity 0.5s ease-in-out; /* lights down, = DIM_MS */
+}
+.showcase-caption {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: center;
+  gap: var(--s-2) var(--s-5);
+  margin-top: var(--s-2);
+}
+.showcase-name {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: var(--fs-h3);
+  line-height: 1.2;
+}
+.showcase-dots {
+  display: flex;
+  justify-content: center;
+  gap: var(--s-2);
+  margin-top: var(--s-4);
+}
+/* Each dot is a short line; the big padding gives a comfortable touch target. */
+.showcase-dot {
+  position: relative;
+  width: 44px;
+  height: 24px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+}
+.showcase-dot::before {
+  content: '';
+  position: absolute;
+  left: 6px;
+  right: 6px;
+  top: 50%;
+  height: 2px;
+  margin-top: -1px;
+  background: var(--line-strong);
+  transition: background-color 0.3s;
+}
+.showcase-dot:hover::before {
+  background: var(--muted);
+}
+.showcase-dot:disabled {
+  opacity: 0.35;
+  cursor: default;
+}
+.showcase-fill {
+  position: absolute;
+  left: 6px;
+  right: 6px;
+  top: 50%;
+  height: 2px;
+  margin-top: -1px;
+  background: var(--gold);
+  transform: scaleX(0);
+  transform-origin: left;
+  animation: showcase-fill var(--showcase-ms) linear forwards;
+}
+@keyframes showcase-fill {
+  to {
+    transform: scaleX(1);
+  }
+}
+
+.scroll-cue {
+  position: absolute;
+  left: 50%;
+  bottom: var(--s-5);
+  width: 24px;
+  height: 56px;
+  display: flex;
+  justify-content: center;
+  transform: translateX(-50%);
+}
+.scroll-cue span {
+  position: relative;
+  width: 1px;
+  height: 100%;
+  background: var(--cue-track);
+  overflow: hidden;
+}
+.scroll-cue span::after {
+  content: '';
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: 100%;
+  height: 40%;
+  background: var(--gold);
+  animation: cue 2.4s var(--ease) infinite;
+}
+@keyframes cue {
+  from {
+    transform: translateY(-100%);
+  }
+  to {
+    transform: translateY(260%);
+  }
+}
+
+@media (max-width: 900px) {
+  .hero {
+    --hero-car-h: clamp(220px, 68vw, 420px);
+    align-items: flex-start;
+    padding-top: calc(var(--nav-h) + var(--s-6));
+  }
+  .hero-inner {
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--s-2);
+  }
+  .scroll-cue {
+    display: none;
+  }
+}
+
+/* 8. Home: sections --------------------------------------------------------- */
+.pillars {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: var(--s-6);
+}
+.pillar {
+  padding-top: var(--s-5);
+  border-top: 1px solid var(--gold-line);
+}
+.pillar h3 {
+  margin-bottom: var(--s-2);
+}
+.pillar p {
+  margin: 0 0 var(--s-4);
+}
+
+.steps {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: var(--s-6);
+}
+.step {
+  padding-top: var(--s-5);
+  border-top: 1px solid var(--line);
+}
+.step-num {
+  display: block;
+  margin-bottom: var(--s-4);
+  color: var(--gold);
+  font-family: var(--font-display);
+  font-size: 3rem;
+  line-height: 1;
+}
+.step h3 {
+  margin-bottom: var(--s-2);
+}
+.step p {
+  margin: 0;
+}
+
+.promises {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 230px), 1fr));
+  gap: var(--s-6);
+}
+.promise-icon {
+  color: var(--gold);
+  margin-bottom: var(--s-4);
+}
+.promise h3 {
+  margin-bottom: var(--s-2);
+}
+.promise p {
+  margin: 0;
+}
+
+.teaser {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: var(--s-6);
+  padding: clamp(32px, 5vw, 56px);
+  border: 1px solid var(--gold-line);
+  border-radius: var(--radius);
+  background: radial-gradient(ellipse at 100% 0%, rgba(201, 162, 75, 0.12), transparent 60%), var(--surface);
+  color: var(--text);
+  text-decoration: none;
+  transition: border-color 0.4s;
+}
+.teaser:hover {
+  border-color: var(--gold);
+}
+.teaser:hover .btn-ghost {
+  border-color: var(--gold);
+  color: var(--gold);
+}
+.teaser h2 {
+  margin: 0 0 var(--s-2);
+}
+.teaser p:last-child {
+  margin: 0;
+}
+
+.faq {
+  border-top: 1px solid var(--line);
+}
+.faq-item {
+  border-bottom: 1px solid var(--line);
+}
+.faq-item summary {
+  position: relative;
+  min-height: 44px;
+  padding: var(--s-5) var(--s-7) var(--s-5) 0;
+  list-style: none;
+  cursor: pointer;
+  font-size: 1.0625rem;
+  font-weight: 500;
+  transition: color 0.3s;
+}
+.faq-item summary:hover {
+  color: var(--gold);
+}
+.faq-item summary::-webkit-details-marker {
+  display: none;
+}
+.faq-item summary::after {
+  content: '+';
+  position: absolute;
+  right: 4px;
+  top: 50%;
+  transform: translateY(-50%);
+  color: var(--gold);
+  font-size: 1.5rem;
+  font-weight: 300;
+}
+.faq-item[open] summary::after {
+  content: '−';
+}
+.faq-item p {
+  margin: 0;
+  padding: 0 var(--s-7) var(--s-5) 0;
+  max-width: 62ch;
+}
+
+.contact-list {
+  margin: 0;
+  border-top: 1px solid var(--line);
+}
+.contact-list > div {
+  display: grid;
+  grid-template-columns: 150px minmax(0, 1fr);
+  gap: var(--s-4);
+  padding: var(--s-5) 0;
+  border-bottom: 1px solid var(--line);
+}
+.contact-list dt {
+  color: var(--muted);
+  font-size: var(--fs-caption);
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  padding-top: 3px;
+}
+.contact-list dd {
+  margin: 0;
+}
+.contact-note {
+  margin: var(--s-5) 0 0;
+}
+
+@media (max-width: 900px) {
+  .pillars,
+  .steps {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+@media (max-width: 480px) {
+  .contact-list > div {
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--s-1);
+  }
+  .teaser .btn {
+    width: 100%;
+  }
+}
+
+/* 9. Home: full-width image bands ------------------------------------------- */
+.band {
+  position: relative;
+  min-height: clamp(380px, 78vh, 760px);
+  display: flex;
+  align-items: flex-end;
+  overflow: hidden;
+}
+.band-img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: 50% 62%;
+}
+.band-shade {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(to top, rgba(0, 0, 0, 0.9) 0%, rgba(0, 0, 0, 0.3) 55%, rgba(0, 0, 0, 0.55) 100%);
+}
+.band-text {
+  position: relative;
+  padding-bottom: clamp(40px, 8vw, 96px);
+}
+.band-line {
+  margin: 0 0 var(--s-6);
+  max-width: 20ch;
+  font-family: var(--font-display);
+  font-size: clamp(1.9rem, 1.2rem + 2.8vw, 3.5rem);
+  line-height: 1.1;
+}
+.band-line:last-child {
+  margin-bottom: 0;
+}
+
+/* 10. Cards ----------------------------------------------------------------- */
+.card {
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  padding: var(--s-5);
+}
+.card-media {
+  padding: 0;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+}
+.card-grid,
+.grid3 {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 280px), 1fr));
+  gap: var(--s-5);
+}
+.media-frame {
+  position: relative;
+  overflow: hidden;
+}
+.photo {
+  display: block;
+  width: 100%;
+  aspect-ratio: 4 / 3;
+  object-fit: cover;
+  transition: transform 0.9s var(--ease);
+}
+/* Featured car photos are portrait: taller frame so the whole car shows. */
+.featured .photo {
+  aspect-ratio: 4 / 5;
+  object-position: 50% 65%;
+}
+.photo-placeholder {
+  display: grid;
+  place-items: center;
+  padding: var(--s-4);
+  background: repeating-linear-gradient(135deg, var(--stripe-a) 0 12px, var(--stripe-b) 12px 24px);
+  border-bottom: 1px dashed var(--line-strong);
+  color: var(--muted);
+  font-size: var(--fs-small);
+  text-align: center;
+}
+.card-body {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: var(--s-3);
+  padding: var(--s-5);
+}
+.card-body h3,
+.card-body p {
+  margin: 0;
+}
+.card-body .btn-block {
+  margin-top: auto;
+}
+.price {
+  font-family: var(--font-display);
+  font-size: 1.75rem;
+  font-weight: 600;
+  line-height: 1.1;
+  padding-bottom: var(--s-3);
+}
+.price .caption {
+  margin-right: var(--s-2);
+  font-family: var(--font-body);
+  font-size: 0.6875rem;
+  font-weight: 400;
+}
+
+/* Hover: thin gold border and a slow zoom on the photo. */
+.car-card:hover {
+  border-color: var(--gold-line);
+}
+.car-card:hover .photo,
+.car-card:hover .inv-strip img {
+  transform: scale(1.04);
+}
+
+/* 11. Inventory page -------------------------------------------------------- */
+.inv-title {
+  margin-bottom: var(--s-6);
+}
+.inv-tabs {
+  margin-bottom: var(--s-4);
+}
+.inv-blurb {
+  margin: 0 0 var(--s-6);
+}
+/* "Showing G 63 only. Show all cars" (link from the home page showcase) */
+.inv-filter {
+  margin: calc(var(--s-6) * -1 + var(--s-3)) 0 var(--s-6);
+  font-size: var(--fs-small);
+}
+.inv-filter-clear {
+  padding: 0;
+  border: 0;
+  font: inherit;
+  color: var(--gold);
+  background-color: transparent;
+}
+.inv-photos {
+  position: relative;
+  overflow: hidden;
+}
+.inv-strip {
+  display: flex;
+  overflow-x: auto;
+  scroll-snap-type: x mandatory;
+  scrollbar-width: none;
+  aspect-ratio: 4 / 3;
+  background: var(--media-bg);
+}
+.inv-strip::-webkit-scrollbar {
+  display: none;
+}
+.inv-strip:focus-visible {
+  outline-offset: -2px;
+}
+.inv-strip img {
+  flex: 0 0 100%;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  scroll-snap-align: start;
+  transition: transform 0.9s var(--ease);
+}
+.inv-badge,
+.inv-count {
+  position: absolute;
+  padding: var(--s-1) var(--s-3);
+  border-radius: 2px;
+  font-size: var(--fs-caption);
+  pointer-events: none;
+}
+.inv-badge {
+  top: var(--s-3);
+  left: var(--s-3);
+  background: var(--gold);
+  color: var(--on-gold);
+  font-weight: 600;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+}
+.inv-count {
+  right: var(--s-3);
+  bottom: var(--s-3);
+  background: rgba(0, 0, 0, 0.72);
+  color: var(--text);
+}
+.inv-meta,
+.inv-notes {
+  font-size: var(--fs-small);
+}
+.inv-notes span {
+  color: var(--text);
+  font-weight: 600;
+}
+.inv-card.is-sold .inv-strip img {
+  filter: grayscale(0.6) brightness(0.7);
+}
+.inv-empty {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--s-3);
+  padding: var(--s-8) var(--s-5);
+  border: 1px dashed var(--line-strong);
+  text-align: center;
+}
+.inv-empty h2 {
+  margin: 0;
+  font-size: clamp(1.6rem, 1.2rem + 1.6vw, 2.25rem);
+}
+.inv-empty p {
+  margin: 0;
+  max-width: 460px;
+}
+.inv-empty .eyebrow {
+  margin: 0;
+}
+.inv-empty .btn {
+  margin-top: var(--s-3);
+}
+
+@media (max-width: 600px) {
+  .inv-tabs .chip {
+    flex: 1;
+  }
+  .inv-empty .btn {
+    width: 100%;
+  }
+}
+
+/* 12. Builder page (G 63 configurator, src/pages/Builder.jsx) ---------------- */
+/* Desktop: the 3D car on the left (about 62% of the width), options on the right.
+   Phones: the car on top, options in a bottom sheet (see the media query below). */
+.cfg {
+  --sheet-peek: 140px; /* phones: height of the closed sheet (handle, total, note) */
+  display: grid;
+  grid-template-columns: minmax(0, 62fr) minmax(360px, 38fr);
+  height: 100svh;
+  min-height: 600px;
+  padding-top: var(--nav-h);
+}
+.cfg-stage {
+  position: relative;
+  min-width: 0;
+  min-height: 0;
+  background: var(--viewer-bg);
+  border-right: 1px solid var(--line);
+}
+.cfg-stage-head {
+  position: absolute;
+  top: var(--s-6);
+  left: var(--gutter);
+  z-index: 1;
+  pointer-events: none;
+  transition: opacity 0.4s;
+}
+/* A soft fade in the page colour behind the title, so it stays readable over the photo
+   surroundings (bright sky) in both themes. The ground is left clear. */
+.cfg-stage::before {
+  content: '';
+  position: absolute;
+  inset: 0 0 auto;
+  z-index: 1;
+  height: 240px;
+  background: linear-gradient(to bottom, color-mix(in srgb, var(--bg) 72%, transparent), transparent);
+  pointer-events: none;
+  transition: opacity 0.4s;
+}
+.cfg-stage-head {
+  z-index: 2;
+}
+/* The hint sits on its own small pill instead of a fade, so the ground keeps its real look. */
+.cfg-hint {
+  z-index: 2;
+  padding: 6px 14px;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--bg) 72%, transparent);
+  color: var(--muted);
+}
+/* Back to the default wide view (also after orbiting by hand). */
+.cfg-reset {
+  position: absolute;
+  right: var(--s-4);
+  bottom: var(--s-4);
+  z-index: 2;
+  min-height: 36px;
+  padding: 0 16px;
+  border: 1px solid var(--line-strong);
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--bg) 80%, transparent);
+  color: var(--text);
+  font-size: var(--fs-caption);
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  cursor: pointer;
+  transition: border-color 0.25s, color 0.25s;
+}
+.cfg-reset:hover {
+  border-color: var(--gold);
+  color: var(--gold);
+}
+/* Close-up views: the title and its fade get out of the way. */
+.cfg.is-closeup .cfg-stage-head,
+.cfg.is-closeup .cfg-hint,
+.cfg.is-closeup .cfg-stage::before {
+  opacity: 0;
+}
+.cfg-title {
+  margin: 0;
+  font-size: clamp(2rem, 1.3rem + 2vw, 3.25rem);
+}
+.cfg-hint {
+  position: absolute;
+  left: 50%;
+  bottom: var(--s-5);
+  margin: 0;
+  transform: translateX(-50%);
+  color: var(--faint);
+  font-size: var(--fs-caption);
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  white-space: nowrap;
+  pointer-events: none;
+}
+
+.cfg-panel {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  min-height: 0;
+  background: var(--bg);
+}
+.cfg-handle {
+  display: none;
+}
+
+/* Category tabs */
+/* Desktop: the tabs wrap onto a second row so every category is visible. */
+.cfg-tabs {
+  display: flex;
+  flex-wrap: wrap;
+  flex-shrink: 0;
+  gap: 0 var(--s-1);
+  padding: var(--s-3) var(--s-5) 0;
+  border-bottom: 1px solid var(--line);
+  scrollbar-width: none;
+}
+.cfg-tabs::-webkit-scrollbar {
+  display: none;
+}
+.cfg-tab {
+  flex-shrink: 0;
+  margin-bottom: -1px;
+  padding: var(--s-3) var(--s-3) var(--s-4);
+  border: 0;
+  border-bottom: 2px solid transparent;
+  background: none;
+  color: var(--muted);
+  font-size: var(--fs-caption);
+  font-weight: 500;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  white-space: nowrap;
+  transition: color 0.25s, border-color 0.25s;
+}
+.cfg-tab:hover {
+  color: var(--text);
+}
+.cfg-tab[aria-selected='true'] {
+  color: var(--text);
+  border-bottom-color: var(--gold);
+}
+
+/* Option list */
+.cfg-options {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding: var(--s-5);
+}
+.cfg-group + .cfg-group {
+  margin-top: var(--s-6);
+}
+.cfg-group-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--s-4);
+  margin-bottom: var(--s-3);
+}
+.cfg-group-head h2 {
+  margin: 0;
+  font-family: var(--font-body);
+  font-size: var(--fs-small);
+  font-weight: 600;
+  letter-spacing: 0.02em;
+  line-height: 1.4;
+}
+.cfg-group-hint {
+  color: var(--faint);
+  font-size: var(--fs-caption);
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+}
+/* Option layouts (src/components/BuildOptions.jsx). Shared motion: a soft ease and quick timing. */
+.cfg {
+  --cfg-ease: cubic-bezier(0.22, 0.8, 0.3, 1);
+}
+
+/* Small pictures in the summary list. */
+.cfg-thumb {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border-radius: var(--radius);
+}
+.cfg-thumb-pic {
+  object-fit: contain;
+}
+.cfg-swatch {
+  border-radius: 50%;
+  box-shadow: inset 0 0 0 1px var(--line-strong), 0 1px 3px rgba(0, 0, 0, 0.35);
+}
+.cfg-icon {
+  border: 1px solid var(--line);
+  background: var(--bg-2);
+  color: var(--text-soft);
+}
+
+/* Tick: pops in when chosen. */
+.cfg-tick {
+  display: grid;
+  place-items: center;
+  width: 22px;
+  height: 22px;
+  color: var(--gold);
+  opacity: 0;
+  transform: scale(0.4);
+  transition: opacity 0.2s, transform 0.35s var(--cfg-ease);
+}
+.cfg-tick.is-on {
+  opacity: 1;
+  transform: none;
+}
+
+/* Paint and colour swatches */
+.cfg-swatches {
+  display: grid;
+  gap: var(--s-4);
+}
+.cfg-swatch-label {
+  margin: 0 0 var(--s-2);
+  color: var(--faint);
+  font-size: 0.6875rem;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+}
+.cfg-swatch-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--s-3);
+}
+.cfg-swatch-btn {
+  position: relative;
+  width: 56px;
+  height: 56px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: none;
+  cursor: pointer;
+}
+/* The ring: drawn outside the swatch with a gap, grows in when chosen. */
+.cfg-swatch-btn::before {
+  content: '';
+  position: absolute;
+  inset: -5px;
+  border: 1.5px solid var(--gold);
+  border-radius: 50%;
+  opacity: 0;
+  transform: scale(0.85);
+  transition: opacity 0.25s, transform 0.35s var(--cfg-ease);
+}
+.cfg-swatch-btn.is-selected::before {
+  opacity: 1;
+  transform: none;
+}
+.cfg-swatch-dot {
+  display: block;
+  width: 100%;
+  height: 100%;
+  border-radius: 50%;
+  background: var(--swatch);
+  box-shadow: inset 0 0 0 1px rgba(127, 127, 127, 0.35), 0 2px 6px rgba(0, 0, 0, 0.25);
+  transition: transform 0.3s var(--cfg-ease), box-shadow 0.3s;
+}
+/* Finishes: a soft highlight for metallic, a gentle sheen for solid, flat for matte. */
+.cfg-swatch-btn.finish-metallic .cfg-swatch-dot {
+  background:
+    radial-gradient(circle at 32% 28%, rgba(255, 255, 255, 0.55), rgba(255, 255, 255, 0) 45%),
+    radial-gradient(circle at 70% 80%, rgba(0, 0, 0, 0.35), rgba(0, 0, 0, 0) 55%), var(--swatch);
+}
+.cfg-swatch-btn.finish-solid .cfg-swatch-dot {
+  background: radial-gradient(circle at 35% 30%, rgba(255, 255, 255, 0.28), rgba(255, 255, 255, 0) 50%), var(--swatch);
+}
+.cfg-swatch-btn:hover .cfg-swatch-dot,
+.cfg-swatch-btn:focus-visible .cfg-swatch-dot {
+  transform: scale(1.07);
+  box-shadow: inset 0 0 0 1px rgba(127, 127, 127, 0.35), 0 6px 14px rgba(0, 0, 0, 0.3);
+}
+.cfg-swatch-btn:focus-visible {
+  outline: none;
+}
+.cfg-swatch-btn:focus-visible::before {
+  opacity: 1;
+  border-style: dashed;
+}
+.cfg-swatch-caption {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--s-4);
+  min-height: 1.5em;
+  margin: 0;
+  padding-top: var(--s-3);
+  border-top: 1px solid var(--line);
+}
+.cfg-swatch-name {
+  font-size: var(--fs-small);
+  font-weight: 500;
+}
+.cfg-swatch-price {
+  color: var(--text-soft);
+  font-size: var(--fs-small);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+/* Shared card look (pictures and packages): lifts on hover, gold edge when chosen. */
+.cfg-thumb-card,
+.cfg-card,
+.cfg-row {
+  position: relative;
+  width: 100%;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: var(--surface);
+  color: var(--text);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+  transition: border-color 0.25s, background-color 0.25s, box-shadow 0.3s var(--cfg-ease), transform 0.3s var(--cfg-ease);
+}
+.cfg-thumb-card:hover,
+.cfg-card:hover {
+  border-color: var(--line-strong);
+  box-shadow: 0 8px 22px rgba(0, 0, 0, 0.12);
+  transform: translateY(-2px);
+}
+.cfg-row:hover {
+  border-color: var(--line-strong);
+}
+.cfg-thumb-card.is-selected,
+.cfg-card.is-selected,
+.cfg-row.is-selected {
+  border-color: var(--gold);
+  box-shadow: inset 0 0 0 1px var(--gold);
+  background: color-mix(in srgb, var(--gold) 7%, var(--surface));
+}
+.cfg-thumb-card:active,
+.cfg-card:active,
+.cfg-row:active {
+  transform: scale(0.99);
+}
+.cfg-thumb-card:focus-visible,
+.cfg-card:focus-visible,
+.cfg-row:focus-visible {
+  outline: 2px solid var(--gold);
+  outline-offset: 2px;
+}
+
+/* Wheel picture cards */
+.cfg-thumbs {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--s-3);
+}
+.cfg-thumb-card {
+  display: grid;
+  gap: var(--s-1);
+  padding: var(--s-3) var(--s-3) var(--s-4);
+}
+.cfg-thumb-img {
+  display: block;
+  aspect-ratio: 1;
+  margin-bottom: var(--s-2);
+  border-radius: 2px;
+  background: radial-gradient(circle at 50% 45%, color-mix(in srgb, var(--text) 6%, transparent), transparent 70%);
+}
+.cfg-thumb-img img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  transition: transform 0.5s var(--cfg-ease);
+}
+.cfg-thumb-card:hover .cfg-thumb-img img {
+  transform: rotate(-8deg) scale(1.03);
+}
+.cfg-thumb-name {
+  padding-right: 24px;
+  font-size: var(--fs-small);
+  font-weight: 500;
+  line-height: 1.35;
+}
+.cfg-thumb-price {
+  color: var(--text-soft);
+  font-size: var(--fs-small);
+  font-variant-numeric: tabular-nums;
+}
+.cfg-thumb-card .cfg-tick {
+  position: absolute;
+  top: var(--s-2);
+  right: var(--s-2);
+}
+
+/* Package cards */
+.cfg-cards {
+  display: grid;
+  gap: var(--s-2);
+}
+.cfg-card {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto 22px;
+  align-items: center;
+  gap: var(--s-4);
+  padding: var(--s-4);
+}
+.cfg-card-icon {
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  border: 1px solid var(--line);
+  border-radius: 50%;
+  color: var(--text-soft);
+  transition: color 0.25s, border-color 0.25s;
+}
+.cfg-card.is-selected .cfg-card-icon {
+  border-color: var(--gold-line);
+  color: var(--gold);
+}
+.cfg-card-body {
+  min-width: 0;
+}
+.cfg-card-name {
+  display: block;
+  font-size: var(--fs-small);
+  font-weight: 600;
+  line-height: 1.35;
+}
+/* Short description: up to two lines in a narrow panel; the full text is in the tooltip. */
+.cfg-card-detail {
+  display: -webkit-box;
+  margin-top: 2px;
+  overflow: hidden;
+  color: var(--muted);
+  font-size: var(--fs-caption);
+  line-height: 1.5;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
+}
+.cfg-card-price {
+  color: var(--text-soft);
+  font-size: var(--fs-small);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.cfg-card.is-selected .cfg-card-price,
+.cfg-thumb-card.is-selected .cfg-thumb-price,
+.cfg-row.is-selected .cfg-row-price {
+  color: var(--text);
+}
+
+/* Small extras: switch rows */
+.cfg-rows {
+  display: grid;
+  gap: var(--s-2);
+}
+.cfg-row {
+  display: grid;
+  grid-template-columns: 24px minmax(0, 1fr) auto auto;
+  align-items: center;
+  gap: var(--s-3);
+  padding: var(--s-3) var(--s-4);
+}
+.cfg-row-icon {
+  display: grid;
+  place-items: center;
+  color: var(--text-soft);
+}
+.cfg-row-dot {
+  width: 18px;
+  height: 18px;
+  justify-self: center;
+  border-radius: 50%;
+  box-shadow: inset 0 0 0 1px rgba(127, 127, 127, 0.4);
+}
+.cfg-row-name {
+  font-size: var(--fs-small);
+  line-height: 1.35;
+}
+.cfg-row-price {
+  color: var(--text-soft);
+  font-size: var(--fs-small);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+/* The switch: knob slides across and the track turns gold. Pick-one rows get a round radio. */
+.cfg-switch {
+  position: relative;
+  width: 36px;
+  height: 20px;
+  border-radius: 999px;
+  background: var(--line-strong);
+  transition: background-color 0.3s var(--cfg-ease);
+}
+.cfg-switch-knob {
+  position: absolute;
+  top: 2px;
+  left: 2px;
+  width: 16px;
+  height: 16px;
+  border-radius: 50%;
+  background: #fff;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.3);
+  transition: transform 0.3s var(--cfg-ease);
+}
+.cfg-row.is-selected .cfg-switch {
+  background: var(--gold);
+}
+.cfg-row.is-selected .cfg-switch-knob {
+  transform: translateX(16px);
+}
+.cfg-switch.is-radio {
+  width: 20px;
+  border: 1.5px solid var(--line-strong);
+  background: transparent;
+}
+.cfg-switch.is-radio .cfg-switch-knob {
+  top: 3px;
+  left: 3px;
+  width: 11px;
+  height: 11px;
+  background: var(--gold);
+  box-shadow: none;
+  transform: scale(0);
+}
+.cfg-row.is-selected .cfg-switch.is-radio {
+  border-color: var(--gold);
+  background: transparent;
+}
+.cfg-row.is-selected .cfg-switch.is-radio .cfg-switch-knob {
+  transform: scale(1);
+}
+
+/* Summary, total and WhatsApp */
+.cfg-footer {
+  display: grid;
+  flex-shrink: 0;
+  gap: var(--s-3);
+  padding: var(--s-4) var(--s-5) var(--s-5);
+  border-top: 1px solid var(--line);
+  background: var(--bg-2);
+}
+.cfg-summary summary {
+  display: flex;
+  justify-content: space-between;
+  gap: var(--s-4);
+  font-size: var(--fs-small);
+  cursor: pointer;
+  list-style: none;
+}
+.cfg-summary summary::-webkit-details-marker {
+  display: none;
+}
+.cfg-summary summary::after {
+  content: '';
+  flex-shrink: 0;
+  width: 8px;
+  height: 8px;
+  margin: 4px 2px 0 0;
+  border-right: 1.5px solid var(--muted);
+  border-bottom: 1.5px solid var(--muted);
+  transform: rotate(-135deg);
+  transition: transform 0.25s;
+}
+.cfg-summary[open] summary::after {
+  margin-top: 0;
+  transform: rotate(45deg);
+}
+.cfg-summary summary .muted {
+  margin-left: auto;
+}
+.cfg-summary ul {
+  display: grid;
+  gap: var(--s-2);
+  max-height: 32svh;
+  margin: var(--s-3) 0 0;
+  padding: 0;
+  overflow-y: auto;
+  list-style: none;
+}
+.cfg-summary li {
+  display: grid;
+  grid-template-columns: 28px minmax(0, 1fr) auto;
+  align-items: center;
+  gap: var(--s-3);
+  font-size: var(--fs-small);
+}
+.cfg-summary .cfg-thumb {
+  width: 28px;
+  height: 28px;
+}
+.cfg-summary-name {
+  display: grid;
+  line-height: 1.35;
+}
+.cfg-summary-cat {
+  color: var(--faint);
+  font-size: 0.6875rem;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+}
+.cfg-summary-price {
+  color: var(--text-soft);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+/* How the total is built: base price first, the options, then the total under a line. */
+.cfg-summary-base {
+  padding-bottom: var(--s-2);
+  border-bottom: 1px solid var(--line);
+}
+.cfg-summary-base .cfg-summary-price {
+  color: var(--text);
+}
+.cfg-summary li.cfg-summary-total {
+  grid-template-columns: minmax(0, 1fr) auto;
+  margin-top: var(--s-1);
+  padding-top: var(--s-2);
+  border-top: 1px solid var(--line-strong);
+  font-weight: 600;
+}
+.cfg-summary-total .cfg-summary-price {
+  color: var(--text);
+}
+.cfg-bar {
+  display: flex;
+  flex-wrap: wrap; /* a narrow panel puts the button under the total */
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--s-3) var(--s-4);
+}
+.cfg-total {
+  display: grid;
+  gap: 2px;
+  min-width: 0;
+}
+.cfg-total-label {
+  color: var(--muted);
+  font-size: var(--fs-caption);
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+}
+.cfg-total-amount {
+  font-family: var(--font-display);
+  font-size: clamp(1.6rem, 1.3rem + 1vw, 2.1rem);
+  line-height: 1.1;
+  /* Lining figures: the display font's default old-style "0" reads like a letter o. */
+  font-variant-numeric: lining-nums tabular-nums;
+  white-space: nowrap;
+}
+.cfg-note {
+  margin: 0;
+  color: var(--faint);
+  font-size: var(--fs-caption);
+  line-height: 1.5;
+}
+.cfg-share {
+  justify-self: start;
+  padding: 0;
+  border: 0;
+  background: none;
+  cursor: pointer;
+}
+
+/* Phones and small tablets: car on top, options in a bottom sheet.
+   The sheet shows the total and WhatsApp button when closed and grows to show the options;
+   the car area shrinks with it, so the car always stays in view. */
+@media (max-width: 900px) {
+  .cfg {
+    --sheet-h: var(--sheet-peek);
+    display: block;
+    height: auto;
+    min-height: 0;
+  }
+  .cfg.is-sheet-open {
+    --sheet-h: min(64svh, 600px);
+  }
+  .cfg-stage {
+    height: calc(100svh - var(--nav-h) - var(--sheet-h));
+    min-height: 200px;
+    border-right: 0;
+    transition: height 0.35s var(--ease);
+  }
+  .cfg-stage-head {
+    top: var(--s-4);
+  }
+  .cfg-stage-head .eyebrow {
+    margin-bottom: var(--s-2);
+  }
+  .cfg-title {
+    font-size: clamp(1.5rem, 1.2rem + 2vw, 2rem);
+  }
+  .cfg-hint {
+    display: none;
+  }
+  .cfg-panel {
+    position: fixed;
+    inset: auto 0 0;
+    z-index: 60;
+    height: calc(var(--sheet-h) + env(safe-area-inset-bottom));
+    padding-bottom: env(safe-area-inset-bottom);
+    overflow: hidden;
+    border-top: 1px solid var(--line-strong);
+    border-radius: 14px 14px 0 0;
+    background: var(--bg-2);
+    box-shadow: 0 -12px 32px rgba(0, 0, 0, 0.3);
+    transition: height 0.35s var(--ease);
+  }
+  .cfg-handle {
+    display: flex;
+    flex-direction: column;
+    flex-shrink: 0;
+    align-items: center;
+    gap: 6px;
+    width: 100%;
+    padding: var(--s-2) 0 var(--s-1);
+    border: 0;
+    background: none;
+    color: var(--muted);
+    font-size: var(--fs-caption);
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+  }
+  .cfg-handle-bar {
+    width: 40px;
+    height: 4px;
+    border-radius: 2px;
+    background: var(--line-strong);
+  }
+  /* The footer's parts are placed one by one in the sheet: total first, details last. */
+  .cfg-footer {
+    display: contents;
+  }
+  .cfg-bar {
+    order: 1;
+    flex-shrink: 0;
+    padding: var(--s-2) var(--gutter) 0;
+  }
+  /* One line, so the closed sheet keeps its height even with a large total. */
+  .cfg-bar {
+    flex-wrap: nowrap;
+  }
+  .cfg-bar .btn {
+    flex-shrink: 0;
+    padding: 0 16px;
+  }
+  .cfg-total-amount {
+    font-size: clamp(1.25rem, 0.9rem + 2vw, 1.6rem);
+  }
+  .cfg-note {
+    order: 2;
+    flex-shrink: 0;
+    padding: var(--s-1) var(--gutter) var(--s-3);
+  }
+  /* Phones: one row that scrolls sideways; the faded right edge shows there are more tabs. */
+  .cfg-tabs {
+    order: 3;
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    padding: 0 var(--gutter);
+    mask-image: linear-gradient(to right, #000 calc(100% - 40px), transparent);
+  }
+  .cfg.is-sheet-open .cfg-stage-head {
+    display: none;
+  }
+  .cfg-options {
+    order: 4;
+    padding: var(--s-4) var(--gutter);
+    background: var(--bg);
+  }
+  .cfg-summary {
+    order: 5;
+    flex-shrink: 0;
+    padding: var(--s-3) var(--gutter);
+    border-top: 1px solid var(--line);
+  }
+  .cfg-summary ul {
+    max-height: 22svh;
+  }
+  .cfg-share {
+    order: 6;
+    flex-shrink: 0;
+    margin: 0 var(--gutter) var(--s-4);
+  }
+  .cfg-card {
+    gap: var(--s-3);
+    padding: var(--s-3);
+  }
+  .cfg-swatch-btn {
+    width: 50px;
+    height: 50px;
+  }
+  /* Keep the end of the site footer clear of the closed sheet (140px = --sheet-peek). */
+  body:has(.cfg) .site-footer {
+    padding-bottom: calc(var(--s-7) + 140px);
+  }
+}
+
+/* 13. Footer ---------------------------------------------------------------- */
+.site-footer {
+  padding: var(--s-9) 0 var(--s-7);
+  background: var(--footer-bg);
+  border-top: 1px solid var(--gold-line);
+  font-size: var(--fs-small);
+}
+.footer-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 2fr) repeat(3, minmax(0, 1fr));
+  gap: var(--s-7);
+}
+.footer-brand .logo {
+  display: inline-block;
+  margin-bottom: var(--s-4);
+}
+.footer-brand p {
+  margin: 0;
+  max-width: 36ch;
+  line-height: 1.7;
+}
+.footer-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: var(--s-3);
+  color: var(--text-soft);
+}
+.social-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  gap: var(--s-3);
+}
+.social-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 44px;
+  height: 44px;
+  border: 1px solid var(--line-strong);
+  border-radius: 50%;
+  color: var(--text);
+  transition: border-color 0.3s, color 0.3s;
+}
+.social-btn:hover {
+  border-color: var(--gold);
+  color: var(--gold);
+}
+.footer-bottom {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: var(--s-2) var(--s-6);
+  margin-top: var(--s-8);
+  padding-top: var(--s-5);
+  border-top: 1px solid var(--line);
+  color: var(--muted);
+  font-size: var(--fs-caption);
+}
+.footer-bottom p {
+  margin: 0;
+}
+/* Credits button (footer) and panel */
+.credits-btn {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--muted);
+  font: inherit;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  cursor: pointer;
+}
+.credits-btn:hover,
+.credits-btn:focus-visible {
+  color: var(--gold);
+}
+.credits-dialog {
+  width: min(560px, calc(100vw - 32px));
+  max-height: min(80vh, 720px);
+  padding: 0;
+  border: 1px solid var(--line-strong);
+  border-radius: 12px;
+  background: var(--surface);
+  color: var(--text);
+  overflow: auto;
+  overscroll-behavior: contain;
+}
+.credits-dialog::backdrop {
+  background: rgba(0, 0, 0, 0.6);
+}
+.credits-inner {
+  padding: var(--s-5);
+}
+.credits-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--s-4);
+}
+.credits-head h2 {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: var(--fs-h3);
+  font-weight: 500;
+}
+.credits-close {
+  width: 36px;
+  height: 36px;
+  border: 1px solid var(--line);
+  border-radius: 50%;
+  background: none;
+  color: var(--text);
+  font-size: 1.25rem;
+  line-height: 1;
+  cursor: pointer;
+}
+.credits-close:hover,
+.credits-close:focus-visible {
+  border-color: var(--gold);
+  color: var(--gold);
+}
+.credits-intro {
+  margin: var(--s-3) 0 0;
+  color: var(--muted);
+  font-size: var(--fs-small);
+}
+.credits-group {
+  margin-top: var(--s-5);
+}
+.credits-group .eyebrow {
+  margin: 0 0 var(--s-2);
+}
+.credits-group ul {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.credits-group li {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: var(--s-3) 0;
+  border-top: 1px solid var(--line);
+  font-size: var(--fs-small);
+}
+.credits-title {
+  color: var(--text);
+  overflow-wrap: anywhere;
+}
+.credits-title a,
+.credits-meta a {
+  color: inherit;
+  text-decoration: underline;
+  text-decoration-color: var(--line-strong);
+  text-underline-offset: 3px;
+}
+.credits-title a:hover,
+.credits-meta a:hover {
+  color: var(--gold);
+}
+.credits-note,
+.credits-meta {
+  color: var(--muted);
+}
+.credits-meta {
+  font-size: var(--fs-caption);
+}
+.credits-disclaimer {
+  margin: var(--s-5) 0 0;
+  padding-top: var(--s-4);
+  border-top: 1px solid var(--line);
+  color: var(--faint);
+  font-size: var(--fs-caption);
+  line-height: 1.6;
+}
+
+@media (max-width: 900px) {
+  .footer-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .footer-brand {
+    grid-column: 1 / -1;
+  }
+}
+@media (max-width: 420px) {
+  .footer-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+/* Guess the Mercedes -------------------------------------------------------- */
+.guess-head {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: var(--s-6);
+  margin-bottom: clamp(32px, 5vw, 56px);
+}
+.guess-title {
+  margin-bottom: var(--s-4);
+}
+.guess-streak {
+  display: grid;
+  justify-items: center;
+  gap: var(--s-1);
+  min-width: 112px;
+  padding: var(--s-4) var(--s-5);
+  border: 1px solid var(--gold-line);
+  border-radius: var(--radius);
+  background: var(--surface);
+}
+.guess-streak .caption {
+  margin: 0;
+}
+.guess-streak-num {
+  font-family: var(--font-display);
+  font-size: 2.5rem;
+  line-height: 1;
+  color: var(--gold);
+}
+.guess-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 7fr) minmax(0, 4fr);
+  gap: clamp(24px, 3vw, 40px);
+  align-items: stretch;
+}
+.guess-stage {
+  position: relative;
+  height: clamp(380px, 62vh, 640px);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  overflow: hidden;
+  background: var(--viewer-bg);
+}
+.guess-image {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.guess-hint {
+  position: absolute;
+  left: 50%;
+  bottom: var(--s-4);
+  transform: translateX(-50%);
+  margin: 0;
+  padding: 6px 14px;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--bg) 70%, transparent);
+  white-space: nowrap;
+  pointer-events: none;
+}
+.guess-panel {
+  display: flex;
+  flex-direction: column;
+  padding: var(--s-6) var(--s-5);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: var(--surface);
+}
+.guess-question {
+  margin: 0 0 var(--s-5);
+  font-size: var(--fs-h3);
+  font-weight: 500;
+}
+.guess-answers {
+  display: grid;
+  gap: var(--s-3);
+}
+.guess-answer {
+  display: flex;
+  align-items: center;
+  gap: var(--s-4);
+  width: 100%;
+  min-height: 64px;
+  padding: var(--s-3) var(--s-4);
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius);
+  background: transparent;
+  color: var(--text);
+  font: inherit;
+  font-size: 1rem;
+  font-weight: 500;
+  text-align: left;
+  cursor: pointer;
+  transition: border-color 0.3s, background-color 0.3s, color 0.3s, opacity 0.3s;
+}
+.guess-answer:hover:not(:disabled),
+.guess-answer:focus-visible {
+  border-color: var(--gold);
+}
+.guess-answer:disabled {
+  cursor: default;
+}
+.guess-letter {
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+  width: 32px;
+  height: 32px;
+  border: 1px solid var(--line-strong);
+  border-radius: 50%;
+  color: var(--muted);
+  font-size: var(--fs-caption);
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  transition: inherit;
+}
+.guess-option {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.guess-answer.is-correct {
+  border-color: var(--gold);
+  background: color-mix(in srgb, var(--gold) 14%, transparent);
+}
+.guess-answer.is-correct .guess-letter {
+  border-color: var(--gold);
+  background: var(--gold);
+  color: var(--on-gold);
+}
+.guess-answer.is-wrong {
+  border-color: var(--wrong);
+  color: var(--wrong);
+}
+.guess-answer.is-wrong .guess-letter {
+  border-color: var(--wrong);
+  color: var(--wrong);
+}
+.guess-answer.is-out {
+  opacity: 0.45;
+}
+.guess-result {
+  margin-top: var(--s-5);
+  padding-top: var(--s-5);
+  border-top: 1px solid var(--line);
+}
+.guess-verdict {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: var(--fs-h3);
+  line-height: 1.2;
+}
+.guess-result.is-correct .guess-verdict {
+  color: var(--gold);
+}
+.guess-next {
+  margin: var(--s-2) 0 var(--s-5);
+  font-size: var(--fs-small);
+}
+
+@media (max-width: 900px) {
+  .guess-layout {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .guess-stage {
+    height: clamp(320px, 58svh, 560px);
+  }
+}
+@media (max-width: 600px) {
+  .guess-head {
+    flex-direction: column;
+    align-items: stretch;
+    gap: var(--s-4);
+  }
+  .guess-streak {
+    grid-auto-flow: column;
+    justify-content: space-between;
+    align-items: center;
+    min-width: 0;
+    padding: var(--s-3) var(--s-4);
+  }
+  .guess-streak-num {
+    font-size: 1.75rem;
+  }
+  /* The car goes edge to edge on a phone. */
+  .guess-stage {
+    margin-inline: calc(var(--gutter) * -1);
+    border-inline: 0;
+    border-radius: 0;
+  }
+  .guess-panel {
+    padding: var(--s-5) var(--s-4);
+  }
+}
+
+/* 14. Motion ---------------------------------------------------------------- */
+.reveal {
+  opacity: 0;
+  transform: translateY(28px);
+  transition: opacity 0.9s var(--ease), transform 0.9s var(--ease), border-color 0.4s;
+  transition-delay: var(--reveal-delay, 0ms), var(--reveal-delay, 0ms), 0ms;
+}
+.reveal.is-visible {
+  opacity: 1;
+  transform: none;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  html {
+    scroll-behavior: smooth;
+  }
+}
+
+/* 15. Reduced motion: no slides, no zooms, no looping animations. ------------ */
+@media (prefers-reduced-motion: reduce) {
+  .reveal {
+    opacity: 1;
+    transform: none;
+  }
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+  .car-card:hover .photo,
+  .car-card:hover .inv-strip img {
+    transform: none;
+  }
+}

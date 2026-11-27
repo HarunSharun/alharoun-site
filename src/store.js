@@ -1,15 +1,9 @@
 import { create } from 'zustand'
+import { defaultSelection, toggleOption } from './configurator.js'
 
-export const SLOTS = ['paint', 'wheels', 'spoiler']
-
-export const DEFAULT_BUILD = {
-  paint: 'obsidian',
-  wheels: 'wheel-1',
-  spoiler: 'none',
-}
-
+// The visitor's Build page choices: { [groupId]: [optionId, ...] } (see src/configurator.js).
 export const useBuild = create((set) => ({
-  ...DEFAULT_BUILD,
-  setPart: (slot, id) => set({ [slot]: id }),
-  setBuild: (build) => set(build),
+  selected: defaultSelection(),
+  toggle: (optionId) => set((s) => ({ selected: toggleOption(s.selected, optionId) })),
+  setSelected: (selected) => set({ selected }),
 }))

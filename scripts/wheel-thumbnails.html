@@ -1,0 +1,46 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Wheel thumbnails</title>
+    <style>
+      body {
+        margin: 0;
+        padding: 24px;
+        background: #f2f2f2;
+        color: #111;
+        font: 14px/1.5 system-ui, sans-serif;
+      }
+      .thumbs {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 16px;
+      }
+      figure {
+        margin: 0;
+        padding: 12px;
+        background: #fff;
+        border: 1px solid #ddd;
+      }
+      img {
+        display: block;
+        width: 240px;
+        height: 240px;
+        background: repeating-conic-gradient(#eee 0 25%, #fff 0 50%) 0 0 / 16px 16px;
+      }
+    </style>
+  </head>
+  <body>
+    <h1>Build page wheel thumbnails</h1>
+    <p>
+      Rendered from <code>public/models/g63.glb</code> with each wheel option from
+      <code>src/data/g63-options.js</code>. Run <code>npm run dev</code>, open
+      <code>/scripts/wheel-thumbnails.html</code>, then save each image into
+      <code>public/build/wheels/</code> under the name shown (the option's <code>image</code> path).
+    </p>
+    <p id="status">Rendering…</p>
+    <div class="thumbs" id="thumbs"></div>
+    <script type="module" src="./wheel-thumbnails.js"></script>
+  </body>
+</html>
