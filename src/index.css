@@ -851,6 +851,31 @@ h3 {
   .scroll-cue {
     display: none;
   }
+  /* Phones: the hero is only as tall as its content, so no empty band is left under the slider. */
+  .hero {
+    min-height: 0;
+    padding-bottom: 0;
+  }
+  /* On desktop the gold line under the showcase is the top edge of the three Build / Play / Buy
+     columns beside each other. Stacked on a phone, that edge only showed above "Build", far down.
+     So on phones the hero draws the same thin gold line itself, across the content width (inside
+     the page margins), a small even gap under the slider bars. It is decoration only: it sits
+     below the bars and the link and never takes taps. */
+  .hero-inner::after {
+    content: '';
+    height: 1px;
+    margin-top: var(--s-4);
+    background: var(--gold-line);
+    pointer-events: none;
+  }
+  /* ...and the next section starts close under it, with no second line above "Build". */
+  #intro {
+    padding-top: var(--s-6);
+  }
+  #intro .pillar:first-child {
+    padding-top: 0;
+    border-top: 0;
+  }
 }
 
 /* 8. Home: sections --------------------------------------------------------- */
@@ -1263,7 +1288,6 @@ h3 {
 /* Desktop: the 3D car on the left (about 62% of the width), options on the right.
    Phones: the car on top, options in a bottom sheet (see the media query below). */
 .cfg {
-  --sheet-peek: 140px; /* phones: height of the closed sheet (handle, total, note) */
   display: grid;
   grid-template-columns: minmax(0, 62fr) minmax(360px, 38fr);
   height: 100svh;
@@ -1298,7 +1322,7 @@ h3 {
   transition: opacity 0.4s;
 }
 .cfg-stage-head {
-  z-index: 2;
+  z-index: 3; /* above the loading picture */
 }
 /* The hint sits on its own small pill instead of a fade, so the ground keeps its real look. */
 .cfg-hint {
@@ -1932,122 +1956,172 @@ h3 {
 /* Phones and small tablets: car on top, options in a bottom sheet.
    The sheet shows the total and WhatsApp button when closed and grows to show the options;
    the car area shrinks with it, so the car always stays in view. */
+/* Phones: the car fills the screen under the nav and the options float over its lower part in a
+   see-through layer (.cfg-layer): no solid panel, just a soft dark gradient with frosted glass behind
+   the options. The layer rests as a thin bar, in the middle or high (~60%); the 3D picture is shifted
+   up by half the layer's height (CarModel3D insetBottom), so the car stays in the clear area. */
 @media (max-width: 900px) {
   .cfg {
-    --sheet-h: var(--sheet-peek);
     display: block;
     height: auto;
     min-height: 0;
   }
-  .cfg.is-sheet-open {
-    --sheet-h: min(64svh, 600px);
-  }
   .cfg-stage {
-    height: calc(100svh - var(--nav-h) - var(--sheet-h));
-    min-height: 200px;
+    position: sticky;
+    top: var(--nav-h);
+    height: calc(100svh - var(--nav-h));
+    min-height: 420px;
     border-right: 0;
-    transition: height 0.35s var(--ease);
+  }
+  /* No fade or title over the car on phones (the title stays for screen readers). */
+  .cfg-stage::before {
+    display: none;
   }
   .cfg-stage-head {
-    top: var(--s-4);
-  }
-  .cfg-stage-head .eyebrow {
-    margin-bottom: var(--s-2);
-  }
-  .cfg-title {
-    font-size: clamp(1.5rem, 1.2rem + 2vw, 2rem);
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
   }
   .cfg-hint {
     display: none;
   }
-  .cfg-panel {
+  /* Reset view moves to the top corner, away from the options. */
+  .cfg-reset {
+    top: var(--s-3);
+    right: var(--s-3);
+    bottom: auto;
+    min-height: 32px;
+    padding: 0 12px;
+  }
+
+  .cfg-layer {
+    /* Light text on the dark glass, whatever the site theme. */
+    --text: #fff;
+    --text-soft: rgba(255, 255, 255, 0.88);
+    --muted: rgba(255, 255, 255, 0.72);
+    --faint: rgba(255, 255, 255, 0.58);
+    --line: rgba(255, 255, 255, 0.16);
+    --line-strong: rgba(255, 255, 255, 0.34);
+    --gold: #d9b865;
+    --gold-hi: #e6c97c;
+    --gold-line: rgba(217, 184, 101, 0.5);
+    --on-gold: #000;
+    --surface: rgba(255, 255, 255, 0.07);
+    --bg: transparent;
+    --bg-2: transparent;
     position: fixed;
     inset: auto 0 0;
     z-index: 60;
-    height: calc(var(--sheet-h) + env(safe-area-inset-bottom));
+    display: flex;
+    flex-direction: column;
     padding-bottom: env(safe-area-inset-bottom);
-    overflow: hidden;
-    border-top: 1px solid var(--line-strong);
-    border-radius: 14px 14px 0 0;
-    background: var(--bg-2);
-    box-shadow: 0 -12px 32px rgba(0, 0, 0, 0.3);
+    color: var(--text);
+    text-shadow: 0 1px 2px rgba(0, 0, 0, 0.55);
     transition: height 0.35s var(--ease);
+    isolation: isolate;
+  }
+  .cfg-layer.is-dragging {
+    transition: none;
+  }
+  /* The glass: blur and darkening both fade in from clear at the top edge. */
+  .cfg-layer::before {
+    content: '';
+    position: absolute;
+    inset: -28px 0 0;
+    z-index: -1;
+    background: linear-gradient(
+      to bottom,
+      rgba(0, 0, 0, 0) 0,
+      rgba(0, 0, 0, 0.42) 56px,
+      rgba(0, 0, 0, 0.62) 40%,
+      rgba(0, 0, 0, 0.78) 100%
+    );
+    -webkit-backdrop-filter: blur(12px) saturate(1.1);
+    backdrop-filter: blur(12px) saturate(1.1);
+    -webkit-mask-image: linear-gradient(to bottom, transparent 0, #000 64px);
+    mask-image: linear-gradient(to bottom, transparent 0, #000 64px);
+    pointer-events: none;
   }
   .cfg-handle {
     display: flex;
-    flex-direction: column;
     flex-shrink: 0;
-    align-items: center;
-    gap: 6px;
+    justify-content: center;
     width: 100%;
-    padding: var(--s-2) 0 var(--s-1);
+    padding: 10px 0 8px;
     border: 0;
     background: none;
-    color: var(--muted);
-    font-size: var(--fs-caption);
-    letter-spacing: 0.14em;
-    text-transform: uppercase;
+    cursor: grab;
+    touch-action: none; /* the finger drags the layer instead of scrolling the page */
+    user-select: none;
   }
   .cfg-handle-bar {
-    width: 40px;
-    height: 4px;
-    border-radius: 2px;
-    background: var(--line-strong);
+    width: 44px;
+    height: 5px;
+    border-radius: 3px;
+    background: rgba(255, 255, 255, 0.7);
+    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.4);
   }
-  /* The footer's parts are placed one by one in the sheet: total first, details last. */
-  .cfg-footer {
-    display: contents;
-  }
-  .cfg-bar {
-    order: 1;
+  /* A slim row of tabs that always shows, even as the thin bar. */
+  .cfg-layer .cfg-tabs {
     flex-shrink: 0;
-    padding: var(--s-2) var(--gutter) 0;
-  }
-  /* One line, so the closed sheet keeps its height even with a large total. */
-  .cfg-bar {
-    flex-wrap: nowrap;
-  }
-  .cfg-bar .btn {
-    flex-shrink: 0;
-    padding: 0 16px;
-  }
-  .cfg-total-amount {
-    font-size: clamp(1.25rem, 0.9rem + 2vw, 1.6rem);
-  }
-  .cfg-note {
-    order: 2;
-    flex-shrink: 0;
-    padding: var(--s-1) var(--gutter) var(--s-3);
-  }
-  /* Phones: one row that scrolls sideways; the faded right edge shows there are more tabs. */
-  .cfg-tabs {
-    order: 3;
     flex-wrap: nowrap;
     overflow-x: auto;
     padding: 0 var(--gutter);
+    border-bottom: 1px solid var(--line);
     mask-image: linear-gradient(to right, #000 calc(100% - 40px), transparent);
   }
-  .cfg.is-sheet-open .cfg-stage-head {
-    display: none;
+  .cfg-layer .cfg-tab {
+    min-height: 40px;
   }
-  .cfg-options {
-    order: 4;
-    padding: var(--s-4) var(--gutter);
-    background: var(--bg);
+  /* The options scroll inside the layer. Rows reaching the top edge fade out (mask); rows coming in
+     from below slide up into place where the browser supports scroll-linked animation. */
+  .cfg-layer-scroll {
+    flex: 1 1 auto;
+    min-height: 0;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    -webkit-overflow-scrolling: touch;
+    -webkit-mask-image: linear-gradient(to bottom, transparent 0, #000 28px, #000 100%);
+    mask-image: linear-gradient(to bottom, transparent 0, #000 28px, #000 100%);
   }
-  .cfg-summary {
-    order: 5;
-    flex-shrink: 0;
+  .cfg-layer.is-bar .cfg-layer-scroll {
+    visibility: hidden;
+  }
+  .cfg-layer .cfg-options {
+    overflow: visible;
+    padding: var(--s-4) var(--gutter) var(--s-3);
+  }
+  .cfg-layer .cfg-group-head h2,
+  .cfg-layer .cfg-card-name,
+  .cfg-layer .cfg-row-name {
+    color: #fff;
+  }
+  /* Selected options: a clear gold ring and a soft gold wash. */
+  .cfg-layer .cfg-card.is-selected,
+  .cfg-layer .cfg-thumb-card.is-selected,
+  .cfg-layer .cfg-row.is-selected {
+    border-color: var(--gold);
+    background: rgba(217, 184, 101, 0.16);
+    box-shadow: 0 0 0 1px var(--gold);
+  }
+  .cfg-layer .cfg-card,
+  .cfg-layer .cfg-thumb-card {
+    -webkit-backdrop-filter: blur(4px);
+    backdrop-filter: blur(4px);
+  }
+  .cfg-layer .cfg-summary {
     padding: var(--s-3) var(--gutter);
     border-top: 1px solid var(--line);
   }
-  .cfg-summary ul {
-    max-height: 22svh;
+  .cfg-layer .cfg-note {
+    margin: 0;
+    padding: var(--s-2) var(--gutter) 0;
   }
-  .cfg-share {
-    order: 6;
-    flex-shrink: 0;
-    margin: 0 var(--gutter) var(--s-4);
+  .cfg-layer .cfg-share {
+    margin: var(--s-2) var(--gutter) var(--s-6);
   }
   .cfg-card {
     gap: var(--s-3);
@@ -2057,9 +2131,66 @@ h3 {
     width: 50px;
     height: 50px;
   }
-  /* Keep the end of the site footer clear of the closed sheet (140px = --sheet-peek). */
+  @supports (animation-timeline: view()) {
+    .cfg-layer .cfg-group,
+    .cfg-layer .cfg-card,
+    .cfg-layer .cfg-row {
+      animation: cfg-slide-in linear both;
+      animation-timeline: view();
+      animation-range: entry 0% entry 60%;
+    }
+    @keyframes cfg-slide-in {
+      from {
+        opacity: 0.2;
+        transform: translateY(14px);
+      }
+      to {
+        opacity: 1;
+        transform: none;
+      }
+    }
+  }
+
+  /* The running total: a small pill floating just above the layer. */
+  .cfg-pill {
+    position: fixed;
+    right: var(--gutter);
+    z-index: 61;
+    display: flex;
+    align-items: center;
+    gap: var(--s-2);
+    padding: 8px 16px;
+    border: 1px solid rgba(255, 255, 255, 0.22);
+    border-radius: 999px;
+    background: rgba(0, 0, 0, 0.55);
+    -webkit-backdrop-filter: blur(10px);
+    backdrop-filter: blur(10px);
+    color: #fff;
+    font-size: var(--fs-small);
+    font-weight: 600;
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+    transition: bottom 0.35s var(--ease);
+  }
+  .cfg-layer.is-dragging + .cfg-pill {
+    transition: none;
+  }
+  .cfg-pill-label {
+    color: rgba(255, 255, 255, 0.7);
+    font-size: 0.6875rem;
+    font-weight: 500;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .cfg-layer,
+    .cfg-pill {
+      transition: none;
+    }
+  }
+  /* Keep the end of the site footer clear of the thin bar. */
   body:has(.cfg) .site-footer {
-    padding-bottom: calc(var(--s-7) + 140px);
+    padding-bottom: calc(var(--s-7) + 76px + env(safe-area-inset-bottom));
   }
 }
 
@@ -2453,6 +2584,310 @@ h3 {
   }
   .guess-panel {
     padding: var(--s-5) var(--s-4);
+  }
+}
+
+/* 3D loading placeholder (Build and Guess) ------------------------------------ */
+.loading-poster {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  overflow: hidden;
+  background: var(--viewer-bg);
+  opacity: 1;
+  transition: opacity 0.6s var(--ease);
+  pointer-events: none;
+}
+.loading-poster.is-done {
+  opacity: 0;
+}
+.loading-poster-img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-position: 50% 50%;
+}
+.loading-poster-info {
+  position: absolute;
+  left: 50%;
+  bottom: clamp(20px, 6%, 48px);
+  transform: translateX(-50%);
+  display: grid;
+  justify-items: center;
+  gap: var(--s-2);
+  width: min(260px, 70%);
+  padding: var(--s-3) var(--s-4);
+  border-radius: var(--radius);
+  background: rgba(0, 0, 0, 0.55);
+  color: #fff;
+  backdrop-filter: blur(6px);
+}
+.loading-poster-label {
+  margin: 0;
+  font-size: var(--fs-caption);
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+.loading-poster-pct {
+  color: rgba(255, 255, 255, 0.7);
+  font-variant-numeric: tabular-nums;
+}
+.loading-poster-bar {
+  position: relative;
+  width: 100%;
+  height: 2px;
+  overflow: hidden;
+  border-radius: 2px;
+  background: rgba(255, 255, 255, 0.2);
+}
+.loading-poster-bar span {
+  position: absolute;
+  inset: 0;
+  background: var(--gold);
+  transform-origin: left;
+  transform: scaleX(0);
+  transition: transform 0.3s linear;
+}
+.loading-poster-bar.is-unknown span {
+  width: 35%;
+  animation: loading-poster-slide 1.4s ease-in-out infinite;
+}
+/* "contain" pictures (Guess) fade out at the edges, so the picture's own background melts into the
+   viewer's whatever the screen shape. */
+.loading-poster-img.is-contain {
+  -webkit-mask-image: radial-gradient(ellipse 50% 50% at 50% 50%, #000 62%, transparent 100%);
+  mask-image: radial-gradient(ellipse 50% 50% at 50% 50%, #000 62%, transparent 100%);
+}
+/* Build page: sit above the "Drag to turn" and "Reset view" pills. */
+.cfg-stage .loading-poster-info {
+  bottom: 84px;
+}
+@keyframes loading-poster-slide {
+  from {
+    transform: translateX(-100%);
+  }
+  to {
+    transform: translateX(300%);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .loading-poster {
+    transition: none;
+  }
+  .loading-poster-bar.is-unknown span {
+    animation: none;
+    transform: none;
+    width: 100%;
+    opacity: 0.4;
+  }
+}
+
+/* Read by screen readers, not shown. */
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  padding: 0;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+  border: 0;
+}
+
+/* Guess the Mercedes on phones: the car fills the screen under the nav (dvh, so the browser bar
+   doesn't break it); a small question bar floats at the top and the answers (then the result) float
+   at the bottom on a see-through dark glass, all above the 3D canvas. The canvas only turns the car
+   on sideways drags; a vertical swipe on it scrolls the page (touch-action: pan-y). */
+@media (max-width: 900px) {
+  .guess.is-phone {
+    max-width: none;
+    padding: var(--nav-h) 0 0;
+  }
+  .guess-frame {
+    position: relative;
+    height: calc(100vh - var(--nav-h));
+    height: calc(100dvh - var(--nav-h));
+    min-height: 460px;
+    overflow: hidden;
+    background: var(--viewer-bg);
+    color: #fff;
+  }
+  /* The 3D library sets touch-action: none on its wrapper too; the browser combines them, so both
+     must allow vertical page scrolling. */
+  .guess-frame canvas,
+  .guess-frame > div div {
+    touch-action: pan-y !important;
+  }
+  /* The loading message sits under the question bar, clear of the answers. */
+  .guess-frame .loading-poster-info {
+    top: 76px;
+    bottom: auto;
+  }
+
+  .guess-topbar {
+    position: absolute;
+    top: 12px;
+    left: 12px;
+    right: 12px;
+    z-index: 5;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--s-3);
+    padding: 10px 10px 10px 16px;
+    border: 1px solid rgba(255, 255, 255, 0.18);
+    border-radius: 999px;
+    background: rgba(0, 0, 0, 0.5);
+    -webkit-backdrop-filter: blur(10px);
+    backdrop-filter: blur(10px);
+    touch-action: manipulation;
+  }
+  .guess-topbar-q {
+    margin: 0;
+    font-family: var(--font-display);
+    font-size: 1.125rem;
+    font-weight: 500;
+    line-height: 1.2;
+    color: #fff;
+  }
+  .guess-topbar-streak {
+    flex-shrink: 0;
+    padding: 6px 12px;
+    border-radius: 999px;
+    background: rgba(217, 184, 101, 0.18);
+    color: #e6c97c;
+    font-weight: 700;
+    font-variant-numeric: tabular-nums;
+  }
+  .guess-topbar-label {
+    margin-right: 4px;
+    color: rgba(255, 255, 255, 0.75);
+    font-size: 0.6875rem;
+    font-weight: 500;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+  }
+
+  .guess-overlay {
+    position: absolute;
+    inset: auto 0 0;
+    z-index: 5;
+    padding: 40px var(--gutter) calc(var(--s-4) + env(safe-area-inset-bottom));
+    text-shadow: 0 1px 2px rgba(0, 0, 0, 0.55);
+    touch-action: manipulation;
+    isolation: isolate;
+  }
+  /* Soft dark gradient (clear at the top) with a light frosted blur that also fades in. */
+  .guess-overlay::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    background: linear-gradient(to bottom, rgba(0, 0, 0, 0) 0, rgba(0, 0, 0, 0.5) 48px, rgba(0, 0, 0, 0.82) 100%);
+    -webkit-backdrop-filter: blur(8px);
+    backdrop-filter: blur(8px);
+    -webkit-mask-image: linear-gradient(to bottom, transparent 0, #000 56px);
+    mask-image: linear-gradient(to bottom, transparent 0, #000 56px);
+    pointer-events: none;
+  }
+  .guess-overlay .guess-answers {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 10px;
+  }
+  .guess-overlay .guess-answer {
+    gap: var(--s-2);
+    min-height: 64px;
+    padding: 10px 12px;
+    border-color: rgba(255, 255, 255, 0.32);
+    background: rgba(255, 255, 255, 0.08);
+    color: #fff;
+    font-size: 0.9375rem;
+    line-height: 1.25;
+    -webkit-backdrop-filter: blur(4px);
+    backdrop-filter: blur(4px);
+  }
+  .guess-overlay .guess-answer:active {
+    border-color: #d9b865;
+    background: rgba(217, 184, 101, 0.2);
+  }
+  .guess-overlay .guess-letter {
+    width: 26px;
+    height: 26px;
+    border-color: rgba(255, 255, 255, 0.4);
+    color: rgba(255, 255, 255, 0.8);
+  }
+
+  .guess-overlay .guess-result {
+    margin: 0;
+    padding: 0;
+    border: 0;
+  }
+  .guess-overlay .guess-verdict {
+    font-size: 1.75rem;
+    color: #fff;
+  }
+  .guess-overlay .guess-result.is-correct .guess-verdict {
+    color: #e6c97c;
+  }
+  .guess-overlay .guess-result.is-wrong .guess-verdict {
+    color: #f0a291;
+  }
+  .guess-car-name {
+    margin: var(--s-1) 0 var(--s-4);
+    color: rgba(255, 255, 255, 0.85);
+  }
+  .guess-car-name strong {
+    color: #fff;
+  }
+  .guess-result-actions {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 10px;
+  }
+  .guess-result-actions .btn {
+    min-height: 52px;
+    text-shadow: none;
+  }
+  .guess-next-btn {
+    color: #fff;
+    border-color: rgba(255, 255, 255, 0.35);
+  }
+  .guess-next-btn:disabled {
+    cursor: default;
+    opacity: 0.85;
+  }
+}
+
+/* "Share your build" and "Save image" (Build page), side by side under the total. */
+.share-build {
+  display: grid;
+  gap: var(--s-2);
+}
+.share-build-row {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--s-3);
+}
+.share-build-btn {
+  width: 100%;
+  padding: 0 12px;
+}
+.share-build-btn:disabled {
+  opacity: 0.7;
+  cursor: progress;
+}
+.share-build-error {
+  margin: 0;
+  color: var(--wrong);
+  font-size: var(--fs-small);
+}
+@media (max-width: 900px) {
+  .cfg-layer .share-build {
+    margin: var(--s-3) var(--gutter) 0;
+    text-shadow: none;
   }
 }
 

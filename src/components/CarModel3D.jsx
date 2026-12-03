@@ -1,11 +1,13 @@
-import '../gltfSetup.js'
-import { Component, Suspense, useMemo, useEffect, useRef, useState } from 'react'
+import { useGLTFWithProgress } from '../gltfSetup.js'
+import { Component, Suspense, useCallback, useMemo, useEffect, useRef, useState } from 'react'
 import * as THREE from 'three'
 import { Canvas, useFrame, useThree } from '@react-three/fiber'
-import { OrbitControls, useGLTF, Center, ContactShadows, Environment, Lightformer, useEnvironment, useProgress } from '@react-three/drei'
+import { OrbitControls, Center, ContactShadows, Environment, Lightformer, useEnvironment, useProgress } from '@react-three/drei'
 import { GroundedSkybox } from 'three/examples/jsm/objects/GroundedSkybox.js'
 import { Reflector } from 'three/examples/jsm/objects/Reflector.js'
 import useBuildLook, { BUILD_MODEL_URL as MODEL_URL } from './useBuildLook.js'
+import LoadingPoster from './LoadingPoster.jsx'
+import ViewShift from './ViewShift.jsx'
 
 const PLATFORM_Y = -0.9
 
@@ -15,8 +17,8 @@ const PLATFORM_Y = -0.9
 // centre the tyres touch the ground, so the HDRI's ground can be put at that same height.
 // unitScale: fixed scale (e.g. metres per model unit, for real-world size) instead of the default
 // "make it 4 long".
-function Car({ url, fit, transparent, onReady, onGround, onGroundHeight, unitScale, shadowKey, onBounds }) {
-  const { scene } = useGLTF(url)
+function Car({ url, fit, transparent, onReady, onGround, onGroundHeight, unitScale, shadowKey, onBounds, onProgress }) {
+  const { scene } = useGLTFWithProgress(url, onProgress)
   // Paint, wheel and spoiler options only exist on the Builder's G-Wagon model.
   const isBuildModel = url === MODEL_URL
   useBuildLook(scene, isBuildModel)
@@ -100,6 +102,7 @@ function HdriEnvironment({ file, groundY, captureHeight, radius, onReady }) {
   const skybox = useMemo(() => {
     const sky = new GroundedSkybox(texture, captureHeight, radius)
     sky.renderOrder = -1 // drawn first, behind everything
+    sky.userData.isSkybox = true // hidden when taking the "Share your build" picture
     return sky
   }, [texture, captureHeight, radius])
   useEffect(() => {
@@ -241,29 +244,6 @@ class HdriBoundary extends Component {
   }
 }
 
-// Covers the stage until the car (and the HDRI, if any) have loaded.
-function LoadingCover() {
-  const { progress } = useProgress()
-  return (
-    <div
-      style={{
-        position: 'absolute',
-        inset: 0,
-        display: 'grid',
-        placeItems: 'center',
-        background: 'var(--viewer-bg)',
-        color: 'var(--muted, #888)',
-        fontSize: 13,
-        letterSpacing: '0.14em',
-        textTransform: 'uppercase',
-        pointerEvents: 'none',
-      }}
-      role="status"
-    >
-      Loading 3D view · {Math.round(progress)}%
-    </div>
-  )
-}
 // Build page camera. Flies smoothly (FLY_MS, ease-in-out) to a view whenever `view` or `viewKey`
 // changes (see MODEL.views in src/data/g63-options.js):
 //   { camera: [x, y, z], target: [x, y, z] }  stand there and look at that point (metres from the
@@ -352,11 +332,21 @@ function CameraRig({ radius, direction, view, viewKey, bounds }) {
     if (view?.camera && view?.target) {
       look = new THREE.Vector3(...view.target)
       position = new THREE.Vector3(...view.camera)
+      // Outside close-ups are set up for a screen at least as wide as tall. On a narrow phone screen,
+      // step back along the same line so the same width of the part still fits (up to 1.6x).
+      const aspect = width / height
+      if (!view.inside && aspect < 1) {
+        const back = Math.min(1 / aspect, 1.6)
+        position = look.clone().add(position.clone().sub(look).multiplyScalar(back))
+      }
     } else {
       look = new THREE.Vector3()
       const vFov = THREE.MathUtils.degToRad(BASE_FOV)
       const hFov = 2 * Math.atan(Math.tan(vFov / 2) * (width / height))
-      const distance = radius / Math.sin(Math.min(vFov, hFov) / 2)
+      // Portrait screens (phones) are limited by their width. Seen from the default angle the car
+      // needs less width than its whole turning circle, so frame it tighter there: bigger car.
+      const fitRadius = width < height ? radius * 0.88 : radius
+      const distance = fitRadius / Math.sin(Math.min(vFov, hFov) / 2)
       position = new THREE.Vector3(...direction).normalize().multiplyScalar(distance)
     }
     const inside = !!view?.inside
@@ -526,12 +516,92 @@ class ModelErrorBoundary extends Component {
 // With environmentFile (the Build page) the scene is only drawn when something changes (a drag, a
 // camera flight, a new option), not 60 times a second.
 // mirrors: optional real mirror surfaces (see Mirrors), shown once the car has loaded.
-export default function CarModel3D({ plain = false, fit, height, url = MODEL_URL, rotate = true, active = true, onReady, onError, cameraPosition = [6.5, 2.5, 8], frameRadius, view = null, viewKey = 0, environmentFile, environmentGround = { captureHeight: 1.7, radius: 40 }, unitScale, mirrors, lookKey }) {
+// "Share your build" picture: captureRef.current(width, height) renders the car as it is configured
+// right now (paint, wheels, parts) from the default three-quarter angle, framed to fill the picture,
+// on a transparent background (the street photo is hidden), and returns it as a PNG data URL.
+// It draws into the page's own canvas at the picture size and puts everything back in the same
+// moment, so nothing flickers on screen.
+function Snapshot({ captureRef, bounds, direction, radius }) {
+  const get = useThree((s) => s.get)
+  useEffect(() => {
+    if (!captureRef) return
+    captureRef.current = (width, height) => {
+      const { gl, scene, invalidate } = get()
+      const center = bounds ? bounds.getCenter(new THREE.Vector3()) : new THREE.Vector3()
+      const fov = 26
+      const cam = new THREE.PerspectiveCamera(fov, width / height, 0.05, 500)
+      // Fill the picture with the car itself: project its box from far away, then move in until its
+      // outline takes ~94% of the width or ~88% of the height, whichever comes first.
+      const dir = new THREE.Vector3(...direction).normalize()
+      const place = (d) => {
+        cam.position.copy(dir).multiplyScalar(d).add(center)
+        cam.lookAt(center)
+        cam.updateMatrixWorld()
+      }
+      let distance = radius * 6
+      if (bounds) {
+        place(distance)
+        const corners = []
+        for (const x of [bounds.min.x, bounds.max.x])
+          for (const y of [bounds.min.y, bounds.max.y])
+            for (const z of [bounds.min.z, bounds.max.z]) corners.push(new THREE.Vector3(x, y, z).project(cam))
+        const spanX = Math.max(...corners.map((c) => Math.abs(c.x)))
+        const spanY = Math.max(...corners.map((c) => Math.abs(c.y)))
+        distance *= Math.max(spanX / 0.94, spanY / 0.88)
+      }
+      place(distance)
+
+      const hidden = []
+      scene.traverse((o) => {
+        if (o.userData.isSkybox && o.visible) {
+          o.visible = false
+          hidden.push(o)
+        }
+      })
+      const background = scene.background
+      scene.background = null
+      const size = gl.getSize(new THREE.Vector2())
+      const pixelRatio = gl.getPixelRatio()
+      const clearColor = gl.getClearColor(new THREE.Color())
+      const clearAlpha = gl.getClearAlpha()
+      let url = null
+      try {
+        gl.setPixelRatio(1)
+        gl.setSize(width, height, false)
+        gl.setClearColor(0x000000, 0)
+        gl.render(scene, cam)
+        url = gl.domElement.toDataURL('image/png')
+      } finally {
+        gl.setClearColor(clearColor, clearAlpha)
+        gl.setPixelRatio(pixelRatio)
+        gl.setSize(size.x, size.y, false)
+        scene.background = background
+        hidden.forEach((o) => (o.visible = true))
+        invalidate()
+      }
+      return url
+    }
+    return () => {
+      captureRef.current = null
+    }
+  }, [captureRef, get, bounds, direction, radius])
+  return null
+}
+
+export default function CarModel3D({ captureRef, insetBottom, poster, plain = false, fit, height, url = MODEL_URL, rotate = true, active = true, onReady, onError, cameraPosition = [6.5, 2.5, 8], frameRadius, view = null, viewKey = 0, environmentFile, environmentGround = { captureHeight: 1.7, radius: 40 }, unitScale, mirrors, lookKey }) {
   // The loading % is shared by every 3D file on the page, so hide ours once our own car is in.
   const [ready, setReady] = useState(false)
   const [environmentReady, setEnvironmentReady] = useState(false)
   const [groundHeight, setGroundHeight] = useState(1) // replaced by the car's measured value
   const [carBounds, setCarBounds] = useState(null) // the car's outer box, to keep the camera outside
+  // Download progress of the car file in bytes, for the loading placeholder's bar. Only re-renders
+  // when the shown percentage changes (progress events come many times a second).
+  const [carProgress, setCarProgress] = useState(null)
+  const onCarProgress = useCallback((e) => {
+    if (!e.lengthComputable) return
+    const pct = Math.floor((e.loaded / e.total) * 100) / 100
+    setCarProgress((p) => (p === pct ? p : pct))
+  }, [])
   const hdri = !!environmentFile
   const handleReady = (scene) => {
     setReady(true)
@@ -605,9 +675,13 @@ export default function CarModel3D({ plain = false, fit, height, url = MODEL_URL
         )}
 
         <Suspense fallback={null}>
-          <Car url={url} fit={fit} transparent={transparent} onReady={handleReady} onGround={hdri} onGroundHeight={setGroundHeight} unitScale={unitScale} shadowKey={lookKey} onBounds={frameRadius ? setCarBounds : undefined} />
+          <Car url={url} fit={fit} transparent={transparent} onReady={handleReady} onGround={hdri} onGroundHeight={setGroundHeight} unitScale={unitScale} shadowKey={lookKey} onBounds={frameRadius ? setCarBounds : undefined} onProgress={onCarProgress} />
         </Suspense>
         {mirrors && ready && <Mirrors mirrors={mirrors} />}
+        {insetBottom != null && <ViewShift insetBottom={insetBottom} />}
+        {captureRef && frameRadius && (
+          <Snapshot captureRef={captureRef} bounds={carBounds} direction={cameraPosition} radius={frameRadius} />
+        )}
         {frameRadius && <CameraRig radius={frameRadius} direction={cameraPosition} view={view} viewKey={viewKey} bounds={carBounds} />}
         <OrbitControls
           // makeDefault: lets CameraRig find the controls.
@@ -627,10 +701,21 @@ export default function CarModel3D({ plain = false, fit, height, url = MODEL_URL
           maxPolarAngle={Math.PI / 2.05}
         />
       </Canvas>
-      {hdri ? (!ready || !environmentReady) && <LoadingCover /> : !ready && <LoadingText />}
+      {hdri ? (
+        // Still picture of the car until the car and the sky have both loaded, then a fade into the 3D.
+        <LoadingPoster
+          image={poster}
+          show={!ready || !environmentReady}
+          progress={carProgress == null ? null : carProgress * (environmentReady ? 1 : 0.95)}
+        />
+      ) : (
+        !ready && <LoadingText />
+      )}
       </ModelErrorBoundary>
     </div>
   )
 }
 
-useGLTF.preload(MODEL_URL)
+
+// No useGLTF.preload here: this file is part of every page, so a preload would make every page (home,
+// Guess, Browse) download the 18 MB G 63 in the background. The Build page loads it when it opens.

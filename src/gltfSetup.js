@@ -5,3 +5,22 @@
 import { useGLTF } from '@react-three/drei'
 
 useGLTF.setDecoderPath('/draco/')
+
+// Loads a .glb like useGLTF (same loader class, so the same cache), but also reports the download's
+// progress in bytes through onProgress(ProgressEvent). useGLTF's own progress only counts whole files,
+// so one big model would show 0% until it had fully arrived.
+import { useLoader } from '@react-three/fiber'
+import { GLTFLoader, DRACOLoader } from 'three-stdlib'
+
+let draco = null
+function withDraco(loader) {
+  if (!draco) {
+    draco = new DRACOLoader()
+    draco.setDecoderPath('/draco/')
+  }
+  loader.setDRACOLoader(draco)
+}
+
+export function useGLTFWithProgress(url, onProgress) {
+  return useLoader(GLTFLoader, url, withDraco, onProgress)
+}

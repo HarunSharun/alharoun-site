@@ -1,5 +1,7 @@
-import { useEffect, useId, useState } from 'react'
+import { useEffect, useId, useRef, useState, useSyncExternalStore } from 'react'
 import CarModel3D from '../components/CarModel3D.jsx'
+import useIsPhone from '../components/useIsPhone.js'
+import ShareBuildImage from '../components/ShareBuildImage.jsx'
 import ConfigIcon from '../components/ConfigIcons.jsx'
 import OptionGroup from '../components/BuildOptions.jsx'
 import { useBuild } from '../store.js'
@@ -8,13 +10,12 @@ import {
   decodeSelection,
   encodeSelection,
   isSelected,
-  optionsUsd,
   priceText,
   selectedOptions,
   swatchColor,
   totalUsd,
 } from '../configurator.js'
-import { formatNgn, whatsappLink } from '../config.js'
+import { formatNgn } from '../config.js'
 
 // Build page: a Mercedes-AMG G 63 configurator. Options, prices and 3D part names are in
 // src/data/g63-options.js; the exchange rate is USD_TO_NGN in src/config.js.
@@ -83,23 +84,70 @@ function Summary({ items, bodyColor, total }) {
   )
 }
 
-// The full spec for WhatsApp, one line per category.
-function buildMessage(items, options, total, link) {
-  const lines = CATEGORIES.map((c) => {
-    const chosen = items.filter((o) => o.group.category.id === c.id)
-    const text = chosen.length ? chosen.map((o) => `${o.name} (${priceText(o.priceUsd)})`).join(', ') : 'none'
-    return `${c.label}: ${text}`
-  })
-  return [
-    `Hi Al Haroun, I'd like a quote for this ${MODEL.name} build:`,
-    '',
-    `${BASE_PRICE.name}: ${formatNgn(BASE_PRICE.priceUsd)}`,
-    ...lines,
-    '',
-    `Options: ${formatNgn(options)}`,
-    `Total on the site: ${formatNgn(total)} (estimate)`,
-    `My build: ${link}`,
-  ].join('\n')
+// Phones: the car fills the screen and the options float over its lower part in a see-through layer
+// (see .cfg-layer in index.css).
+const subscribeResize = (cb) => {
+  window.addEventListener('resize', cb)
+  return () => window.removeEventListener('resize', cb)
+}
+const useViewportHeight = () => useSyncExternalStore(subscribeResize, () => window.innerHeight, () => 800)
+
+// The layer's three resting heights: a thin bar (handle and tabs: the whole car shows), the middle,
+// and high (about 60% of the screen) for more room.
+const LAYER_BAR = 76
+const layerHeights = (vh) => ({ bar: LAYER_BAR, mid: Math.round(vh * 0.42), full: Math.round(vh * 0.6) })
+const LAYER_ORDER = ['bar', 'mid', 'full']
+
+// Drag the layer's handle: it follows the finger and, on release, settles at the nearest resting
+// height (a clear flick always moves at least one step that way). A tap, Enter or Space toggles
+// between the thin bar and the middle.
+function useLayerDrag(position, setPosition, heights) {
+  const start = useRef(null)
+  const dragged = useRef(false)
+  const [offset, setOffset] = useState(null)
+  const settle = (dy) => {
+    const h = heights[position] - dy
+    let next = LAYER_ORDER.reduce((best, k) => (Math.abs(heights[k] - h) < Math.abs(heights[best] - h) ? k : best))
+    const i = LAYER_ORDER.indexOf(position)
+    if (next === position && dy < -40) next = LAYER_ORDER[Math.min(i + 1, 2)]
+    if (next === position && dy > 40) next = LAYER_ORDER[Math.max(i - 1, 0)]
+    setPosition(next)
+  }
+  return {
+    offset,
+    handle: {
+      onPointerDown: (e) => {
+        start.current = e.clientY
+        dragged.current = false
+        e.currentTarget.setPointerCapture(e.pointerId)
+      },
+      onPointerMove: (e) => {
+        if (start.current == null) return
+        const dy = e.clientY - start.current
+        if (Math.abs(dy) > 6) dragged.current = true
+        if (dragged.current) setOffset(dy)
+      },
+      onPointerUp: (e) => {
+        if (start.current == null) return
+        const dy = e.clientY - start.current
+        start.current = null
+        setOffset(null)
+        if (dragged.current) settle(dy)
+      },
+      onPointerCancel: () => {
+        start.current = null
+        setOffset(null)
+      },
+      // A drag ends with a click event too; only a real tap (or the keyboard) toggles.
+      onClick: () => {
+        if (dragged.current) {
+          dragged.current = false
+          return
+        }
+        setPosition(position === 'bar' ? 'mid' : 'bar')
+      },
+    },
+  }
 }
 
 export default function Builder() {
@@ -107,13 +155,23 @@ export default function Builder() {
   const toggle = useBuild((s) => s.toggle)
   const setSelected = useBuild((s) => s.setSelected)
   const [tab, setTab] = useState(CATEGORIES[0].id)
-  const [sheetOpen, setSheetOpen] = useState(false) // phones: options bottom sheet
+  // Phones: where the options layer rests (bar, mid or full). Kept while switching tabs.
+  const [layerPos, setLayerPos] = useState('mid')
   const [copied, setCopied] = useState(false)
   // Camera view (a key of MODEL.views); n changes on every request so the same view can be
   // flown to again (e.g. "Reset view" after the visitor has orbited by hand).
   const [view, setView] = useState({ name: 'overview', n: 0 })
   const showView = (name) => setView((v) => ({ name: MODEL.views[name] ? name : 'overview', n: v.n + 1 }))
   const uid = useId()
+  const isPhone = useIsPhone()
+  const captureRef = useRef(null) // renders the configured car for the "Share your build" picture
+  const vh = useViewportHeight()
+  const heights = layerHeights(vh)
+  const layerDrag = useLayerDrag(layerPos, setLayerPos, heights)
+  const layerHeight =
+    layerDrag.offset == null
+      ? heights[layerPos]
+      : Math.min(Math.max(heights[layerPos] - layerDrag.offset, LAYER_BAR), Math.round(vh * 0.85))
 
   // A shared build link (/build?o=...) loads that build.
   useEffect(() => {
@@ -122,11 +180,9 @@ export default function Builder() {
   }, [setSelected])
 
   const items = selectedOptions(selected)
-  const options = optionsUsd(selected)
   const total = totalUsd(selected)
   // Option ids are plain letters, digits and hyphens, so the link stays readable unencoded.
   const shareUrl = `${window.location.origin}/build?o=${encodeSelection(selected)}`
-  const message = buildMessage(items, options, total, shareUrl)
   const category = CATEGORIES.find((c) => c.id === tab)
   // The chosen paint, for "body colour" samples.
   const bodyColor = items.find((o) => o.group.id === 'paint')?.swatch
@@ -143,7 +199,6 @@ export default function Builder() {
 
   const chooseTab = (id) => {
     setTab(id)
-    setSheetOpen(true)
     showView(CATEGORIES.find((c) => c.id === id).view)
   }
 
@@ -153,8 +208,64 @@ export default function Builder() {
     showView(option.view ?? group.view ?? category.view)
   }
 
+  // Pieces of the options panel, arranged differently on phones and on larger screens (below).
+  const tabs = (
+    <div className="cfg-tabs" role="tablist" aria-label="Option categories">
+      {CATEGORIES.map((c) => (
+        <button
+          key={c.id}
+          type="button"
+          role="tab"
+          id={`${uid}-tab-${c.id}`}
+          aria-selected={c.id === tab}
+          aria-controls={`${uid}-panel`}
+          className="cfg-tab"
+          onClick={() => chooseTab(c.id)}
+        >
+          {c.label}
+        </button>
+      ))}
+    </div>
+  )
+  const optionsPanel = (
+    <div className="cfg-options" role="tabpanel" id={`${uid}-panel`} aria-labelledby={`${uid}-tab-${tab}`}>
+      {category.groups.map((g) => (
+        <section key={g.id} className={`cfg-group is-${g.display ?? 'cards'}`}>
+          <div className="cfg-group-head">
+            <h2 id={`${uid}-group-${g.id}`}>{g.label}</h2>
+            <span className="cfg-group-hint">{g.type === 'one' ? 'Choose one' : 'Choose any'}</span>
+          </div>
+          <OptionGroup
+            group={g}
+            isOn={(id) => isSelected(selected, id)}
+            onPick={(o) => pick(o, g)}
+            bodyColor={bodyColor}
+            labelId={`${uid}-group-${g.id}`}
+          />
+        </section>
+      ))}
+    </div>
+  )
+  const totalBar = (
+    <div className="cfg-bar">
+      <div className="cfg-total">
+        <span className="cfg-total-label">Total</span>
+        <span className="cfg-total-amount" aria-live="polite">
+          {formatNgn(total)}
+        </span>
+      </div>
+    </div>
+  )
+  const note = <p className="cfg-note">Prices are estimates for entertainment. Final quote on WhatsApp.</p>
+  const shareImage = <ShareBuildImage captureRef={captureRef} items={items} total={total} buildKey={encodeSelection(selected)} />
+  const share = (
+    <button type="button" className="cfg-share caption-link link-u" onClick={copyLink}>
+      {copied ? 'Link copied' : 'Copy link to this build'}
+    </button>
+  )
+
   return (
-    <main className={`cfg ${sheetOpen ? 'is-sheet-open' : ''} ${view.name !== 'overview' ? 'is-closeup' : ''}`}>
+    <main className={`cfg ${view.name !== 'overview' ? 'is-closeup' : ''}`}>
       <div className="cfg-stage">
         <div className="cfg-stage-head">
           <p className="eyebrow">Build your own</p>
@@ -162,6 +273,11 @@ export default function Builder() {
         </div>
         <CarModel3D
           height="100%"
+          captureRef={captureRef}
+          // Phones: keep the car in the clear area above the floating options.
+          insetBottom={isPhone ? layerHeight : undefined}
+          // Still picture of the car shown (and faded out) while the 3D loads.
+          poster="/build/g63-loading.jpg"
           cameraPosition={CAMERA}
           frameRadius={FRAME_RADIUS}
           view={MODEL.views[view.name]}
@@ -180,72 +296,54 @@ export default function Builder() {
         </button>
       </div>
 
-      <aside className="cfg-panel" aria-label="Build options">
-        <button
-          type="button"
-          className="cfg-handle"
-          aria-expanded={sheetOpen}
-          aria-controls={`${uid}-panel`}
-          onClick={() => setSheetOpen((o) => !o)}
-        >
-          <span className="cfg-handle-bar" />
-          <span>{sheetOpen ? 'Hide options' : 'Choose options'}</span>
-        </button>
-
-        <div className="cfg-tabs" role="tablist" aria-label="Option categories">
-          {CATEGORIES.map((c) => (
+      {isPhone ? (
+        <>
+          {/* Phones: a see-through options layer floating over the car. Handle, a slim row of tabs
+              that always shows, then the options scrolling inside it. */}
+          <aside
+            className={`cfg-layer is-${layerPos}${layerDrag.offset != null ? ' is-dragging' : ''}`}
+            style={{ height: `calc(${layerHeight}px + env(safe-area-inset-bottom))` }}
+            aria-label="Build options"
+          >
             <button
-              key={c.id}
               type="button"
-              role="tab"
-              id={`${uid}-tab-${c.id}`}
-              aria-selected={c.id === tab}
+              className="cfg-handle"
+              aria-expanded={layerPos !== 'bar'}
               aria-controls={`${uid}-panel`}
-              className="cfg-tab"
-              onClick={() => chooseTab(c.id)}
+              aria-label={layerPos === 'bar' ? 'Show options' : 'Hide options'}
+              {...layerDrag.handle}
             >
-              {c.label}
+              <span className="cfg-handle-bar" />
             </button>
-          ))}
-        </div>
-
-        <div className="cfg-options" role="tabpanel" id={`${uid}-panel`} aria-labelledby={`${uid}-tab-${tab}`}>
-          {category.groups.map((g) => (
-            <section key={g.id} className={`cfg-group is-${g.display ?? 'cards'}`}>
-              <div className="cfg-group-head">
-                <h2 id={`${uid}-group-${g.id}`}>{g.label}</h2>
-                <span className="cfg-group-hint">{g.type === 'one' ? 'Choose one' : 'Choose any'}</span>
-              </div>
-              <OptionGroup
-                group={g}
-                isOn={(id) => isSelected(selected, id)}
-                onPick={(o) => pick(o, g)}
-                bodyColor={bodyColor}
-                labelId={`${uid}-group-${g.id}`}
-              />
-            </section>
-          ))}
-        </div>
-
-        <div className="cfg-footer">
-          <Summary items={items} bodyColor={bodyColor} total={total} />
-          <div className="cfg-bar">
-            <div className="cfg-total">
-              <span className="cfg-total-label">Total</span>
-              <span className="cfg-total-amount" aria-live="polite">
-                {formatNgn(total)}
-              </span>
+            {tabs}
+            <div className="cfg-layer-scroll">
+              {optionsPanel}
+              <Summary items={items} bodyColor={bodyColor} total={total} />
+              {shareImage}
+              {note}
+              {share}
             </div>
-            <a className="btn" href={whatsappLink(message)}>
-              Send on WhatsApp
-            </a>
+          </aside>
+          {/* The running total, floating just above the layer. */}
+          <div className="cfg-pill" style={{ bottom: `calc(${layerHeight + 10}px + env(safe-area-inset-bottom))` }}>
+            <span className="cfg-pill-total" aria-live="polite">
+              <span className="cfg-pill-label">Total</span> {formatNgn(total)}
+            </span>
           </div>
-          <p className="cfg-note">Prices are estimates for entertainment. Final quote on WhatsApp.</p>
-          <button type="button" className="cfg-share caption-link link-u" onClick={copyLink}>
-            {copied ? 'Link copied' : 'Copy link to this build'}
-          </button>
-        </div>
-      </aside>
+        </>
+      ) : (
+        <aside className="cfg-panel" aria-label="Build options">
+          {tabs}
+          {optionsPanel}
+          <div className="cfg-footer">
+            <Summary items={items} bodyColor={bodyColor} total={total} />
+            {totalBar}
+            {shareImage}
+            {note}
+            {share}
+          </div>
+        </aside>
+      )}
     </main>
   )
 }
