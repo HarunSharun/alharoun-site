@@ -15,6 +15,18 @@
 //   detail     the one-line description on a card
 //   icon       the small picture on cards and rows (see src/components/ConfigIcons.jsx)
 //   tag        optional one-word label shown as a small pill next to the name, e.g. 'gloss'
+//   picture    optional small picture on a card or row, e.g. '/addons/cloth.jpg' (public/addons/).
+//              Until that file exists, a plain placeholder (the option's icon) shows instead, so
+//              dropping the real picture in later is enough: no code change needed.
+//   bounce     true = the whole car does a short suspension bounce when this option is chosen
+//
+// PACKAGES (no double charging)
+//   includes   on a package: the ids of the options it already includes, e.g. ['black-spare-ring'].
+//              While the package is chosen those options show ticked, greyed out and labelled
+//              "Included in <package>", cost nothing, and are listed under the package in the summary.
+//              Choosing the package takes them out of the build if they were chosen on their own
+//              (so their price comes off the total); removing the package frees them again.
+//              Included options must be in 'many' groups (Choose any).
 //   look       what it changes on the 3D car. Options without `look` still add to the price and
 //              the summary.
 //     look.paint      { tint, roughness?, metalness? }  the body paint (MODEL.paintMaterial), which the
@@ -260,6 +272,9 @@ export const CATEGORIES = [
           {
             id: 'amg-night-package',
             name: 'AMG Night Package',
+            // Black running boards are part of the real package (and of its look here). The black
+            // spare-wheel ring is listed in some markets' Night Package but not all: CHECK.
+            includes: ['manufaktur-black-boards', 'black-spare-ring'],
             detail: 'Gloss black grille, mirrors, window trim, badges, exhaust tips and running boards.',
             priceUsd: 3050,
             icon: 'package',
@@ -268,6 +283,8 @@ export const CATEGORIES = [
           {
             id: 'dark-chrome-package',
             name: 'Dark Chrome Package',
+            // Dark chrome trim only; none of it is sold separately on this page.
+            includes: [],
             detail: 'Dark chrome grille, mirrors, window trim, badges and exhaust tips.',
             priceUsd: 1450,
             estimate: true,
@@ -277,6 +294,8 @@ export const CATEGORIES = [
           {
             id: 'two-finish-package',
             name: 'Two-Finish Package',
+            // Trim finishes only; none of it is sold separately on this page.
+            includes: [],
             view: 'side',
             detail: 'Dark chrome grille and badges with gloss black mirrors, window trim and exhaust tips.',
             priceUsd: 1950,
@@ -482,8 +501,8 @@ export const CATEGORIES = [
         type: 'many',
         display: 'cards',
         options: [
-          { id: 'rear-entertainment', view: 'cabin', name: 'Rear-seat entertainment', detail: 'Two screens on the front seat backs for rear passengers.', priceUsd: 2990, icon: 'screen' },
-          { id: 'burmester', view: 'cabin', name: 'Burmester High-End 3D surround sound', detail: 'Premium sound system with speakers in the roof.', priceUsd: 4950, estimate: true, icon: 'speaker' },
+          { id: 'rear-entertainment', view: 'cabin', name: 'Rear-seat entertainment', detail: 'Two screens on the front seat backs for rear passengers.', priceUsd: 2990, estimate: true, icon: 'screen', picture: '/addons/screens.jpg' },
+          { id: 'burmester', view: 'cabin', name: 'Burmester High-End 3D surround sound', detail: 'Premium sound system with speakers in the roof.', priceUsd: 4950, estimate: true, icon: 'speaker', picture: '/addons/burmester.jpg' },
           {
             id: 'ceramic-coating',
             view: 'overview',
@@ -504,9 +523,9 @@ export const CATEGORIES = [
         type: 'many',
         display: 'rows',
         options: [
-          { id: 'dash-cam', view: 'cabin', name: 'Front and rear dash cam', priceUsd: 200, icon: 'camera' },
+          { id: 'dash-cam', view: 'cabin', name: 'Front and rear dash cam', detail: 'Records the road ahead and behind.', priceUsd: 200, estimate: true, icon: 'camera', picture: '/addons/dashcam.jpg' },
           { id: 'floor-mats', view: 'cabin', name: 'All-weather floor mats', priceUsd: 250, estimate: true, icon: 'mat' },
-          { id: 'cleaning-cloth', view: 'overview', name: 'Microfibre cleaning cloth', priceUsd: 25, estimate: true, icon: 'sparkle' },
+          { id: 'cleaning-cloth', view: 'overview', name: 'Microfibre cleaning cloth', detail: 'Soft cloth for paint, glass and screens.', priceUsd: 25, estimate: true, icon: 'sparkle', picture: '/addons/cloth.jpg' },
         ],
       },
     ],
@@ -523,9 +542,40 @@ export const CATEGORIES = [
         type: 'many',
         display: 'cards',
         options: [
-          { id: 'amg-drivers-package', name: "AMG Driver's Package", detail: 'Higher top speed and an AMG driving course.', priceUsd: 2500, estimate: true, icon: 'gauge' },
-          { id: 'active-ride', view: 'lowSide', name: 'AMG Active Ride Control suspension', detail: 'Adaptive suspension that keeps the body flat in corners.', priceUsd: 3900, estimate: true, icon: 'suspension' },
-          { id: 'driver-assistance', name: 'Driver Assistance Package', detail: 'Adaptive cruise, lane keeping and blind-spot assist.', priceUsd: 1950, estimate: true, icon: 'shield' },
+          {
+            id: 'amg-drivers-package',
+            name: "AMG Driver's Package",
+            detail: 'Higher top speed',
+            priceUsd: 2500,
+            estimate: true,
+            icon: 'gauge',
+            picture: '/addons/drivers-package.jpg',
+            // Raised top speed limiter (and, in some markets, an AMG driving course). Nothing else
+            // on this page is part of it.
+            includes: [],
+          },
+          {
+            id: 'active-ride',
+            view: 'lowSide',
+            name: 'AMG Active Ride Control suspension',
+            detail: 'Adaptive suspension that keeps the body flat in corners.',
+            priceUsd: 3900,
+            estimate: true,
+            icon: 'suspension',
+            bounce: true,
+          },
+          {
+            id: 'driver-assistance',
+            name: 'Driver Assistance Package',
+            detail: 'Adaptive cruise, lane keeping and blind-spot assist.',
+            priceUsd: 1950,
+            estimate: true,
+            icon: 'shield',
+            picture: '/addons/driver-assist.jpg',
+            // Adaptive cruise, steering and lane-change assist, blind-spot assist, PRE-SAFE PLUS.
+            // None of these is sold separately on this page (the dash cam is not part of it).
+            includes: [],
+          },
         ],
       },
     ],

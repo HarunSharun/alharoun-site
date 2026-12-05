@@ -3,12 +3,14 @@ import CarModel3D from '../components/CarModel3D.jsx'
 import useIsPhone from '../components/useIsPhone.js'
 import ShareBuildImage from '../components/ShareBuildImage.jsx'
 import ConfigIcon from '../components/ConfigIcons.jsx'
-import OptionGroup from '../components/BuildOptions.jsx'
+import OptionGroup, { OptionPicture } from '../components/BuildOptions.jsx'
 import { useBuild } from '../store.js'
 import { BASE_PRICE, CATEGORIES, MODEL } from '../data/g63-options.js'
 import {
   decodeSelection,
   encodeSelection,
+  includedBy,
+  includedOptions,
   isSelected,
   priceText,
   selectedOptions,
@@ -38,6 +40,8 @@ const HDRI_GROUND = { captureHeight: 1.7, radius: 25 }
 // Small picture for the summary list: the option's picture, colour sample or icon.
 function Thumb({ option, bodyColor }) {
   if (option.image) return <img className="cfg-thumb cfg-thumb-pic" src={option.image} alt="" width="28" height="28" />
+  if (option.picture) return <OptionPicture option={option} className="cfg-thumb" />
+
   if (option.swatch) return <span className="cfg-thumb cfg-swatch" style={{ background: swatchColor(option, bodyColor) }} />
   return (
     <span className="cfg-thumb cfg-icon">
@@ -46,13 +50,15 @@ function Thumb({ option, bodyColor }) {
   )
 }
 
-// How the total is built: the base price, each chosen option, then the total.
+// How the total is built: the base price, each chosen option, then the total. A package's included
+// options are listed under it, with no price (they add nothing to the total).
 function Summary({ items, bodyColor, total }) {
+  const count = items.reduce((n, o) => n + 1 + includedOptions(o).length, 0)
   return (
     <details className="cfg-summary">
       <summary>
         <span>Your build</span>
-        <span className="muted">{items.length} options</span>
+        <span className="muted">{count} options</span>
       </summary>
       <ul>
         <li className="cfg-summary-base">
@@ -65,7 +71,7 @@ function Summary({ items, bodyColor, total }) {
           </span>
           <span className="cfg-summary-price">{formatNgn(BASE_PRICE.priceUsd)}</span>
         </li>
-        {items.map((o) => (
+        {items.flatMap((o) => [
           <li key={o.id}>
             <Thumb option={o} bodyColor={bodyColor} />
             <span className="cfg-summary-name">
@@ -73,8 +79,18 @@ function Summary({ items, bodyColor, total }) {
               {o.name}
             </span>
             <span className="cfg-summary-price">{priceText(o.priceUsd)}</span>
-          </li>
-        ))}
+          </li>,
+          ...includedOptions(o).map((inc) => (
+            <li key={`${o.id}:${inc.id}`} className="cfg-summary-included">
+              <Thumb option={inc} bodyColor={bodyColor} />
+              <span className="cfg-summary-name">
+                <span className="cfg-summary-cat">Included in {o.name}</span>
+                {inc.name}
+              </span>
+              <span className="cfg-summary-price" />
+            </li>
+          )),
+        ])}
         <li className="cfg-summary-total">
           <span className="cfg-summary-name">Total</span>
           <span className="cfg-summary-price">{formatNgn(total)}</span>
@@ -158,6 +174,7 @@ export default function Builder() {
   // Phones: where the options layer rests (bar, mid or full). Kept while switching tabs.
   const [layerPos, setLayerPos] = useState('mid')
   const [copied, setCopied] = useState(false)
+  const [bounceKey, setBounceKey] = useState(0) // +1 = play the suspension bounce
   // Camera view (a key of MODEL.views); n changes on every request so the same view can be
   // flown to again (e.g. "Reset view" after the visitor has orbited by hand).
   const [view, setView] = useState({ name: 'overview', n: 0 })
@@ -181,6 +198,7 @@ export default function Builder() {
 
   const items = selectedOptions(selected)
   const total = totalUsd(selected)
+  const included = includedBy(selected) // option id -> the chosen package that includes it
   // Option ids are plain letters, digits and hyphens, so the link stays readable unencoded.
   const shareUrl = `${window.location.origin}/build?o=${encodeSelection(selected)}`
   const category = CATEGORIES.find((c) => c.id === tab)
@@ -204,6 +222,8 @@ export default function Builder() {
 
   // Picking an option shows that part: the option's view, else its group's, else its tab's.
   const pick = (option, group) => {
+    // Turning on an option with `bounce` (Active Ride Control) makes the car bounce once.
+    if (option.bounce && !isSelected(selected, option.id)) setBounceKey((k) => k + 1)
     toggle(option.id)
     showView(option.view ?? group.view ?? category.view)
   }
@@ -239,6 +259,7 @@ export default function Builder() {
             group={g}
             isOn={(id) => isSelected(selected, id)}
             onPick={(o) => pick(o, g)}
+            includedIn={(id) => included.get(id)}
             bodyColor={bodyColor}
             labelId={`${uid}-group-${g.id}`}
           />
@@ -289,6 +310,7 @@ export default function Builder() {
           unitScale={MODEL.metresPerUnit}
           mirrors={MODEL.mirrors}
           lookKey={encodeSelection(selected)}
+          bounceKey={bounceKey}
         />
         <p className="cfg-hint">Drag to turn · Scroll to zoom</p>
         <button type="button" className="cfg-reset" onClick={() => showView('overview')}>

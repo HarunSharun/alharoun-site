@@ -484,6 +484,38 @@ class ModelErrorBoundary extends Component {
   }
 }
 
+// Suspension bounce (AMG Active Ride Control on the Build page): each time bounceKey goes up, the
+// whole car dips and rebounds twice over about a second, then settles. It starts once the camera
+// has finished flying to the option's view (FLY_MS), so it is seen. Off for reduced motion.
+const BOUNCE_MS = 1000
+const BOUNCE_DEPTH = 0.035 // metres at the first dip
+function Bounce({ bounceKey, disabled, children }) {
+  const ref = useRef(null)
+  const start = useRef(null)
+  const invalidate = useThree((s) => s.invalidate)
+  useEffect(() => {
+    if (!bounceKey || disabled) return
+    const t = setTimeout(() => {
+      start.current = performance.now()
+      invalidate() // the Build page only draws on demand: start the frames
+    }, FLY_MS)
+    return () => clearTimeout(t)
+  }, [bounceKey, disabled, invalidate])
+  useFrame(() => {
+    if (start.current == null || !ref.current) return
+    const t = (performance.now() - start.current) / BOUNCE_MS
+    if (t >= 1) {
+      ref.current.position.y = 0
+      start.current = null
+    } else {
+      // Two soft bounces (2 per second), fading out: down first, like a car settling on its springs.
+      ref.current.position.y = -BOUNCE_DEPTH * Math.exp(-3 * t) * Math.sin(2 * Math.PI * 2 * t)
+    }
+    invalidate()
+  })
+  return <group ref={ref}>{children}</group>
+}
+
 // plain: no frame/background, auto-rotates only (no mouse/touch control).
 // height: optional CSS height (e.g. a CSS variable) to override the default.
 // Used by the home page showcase (all optional, the Builder uses the defaults):
@@ -578,7 +610,7 @@ function Snapshot({ captureRef, bounds, direction, radius }) {
   return null
 }
 
-export default function CarModel3D({ captureRef, insetBottom, poster, plain = false, fit, height, url = MODEL_URL, rotate = true, active = true, onReady, onError, cameraPosition = [6.5, 2.5, 8], frameRadius, view = null, viewKey = 0, environmentFile, environmentGround = { captureHeight: 1.7, radius: 40 }, unitScale, mirrors, lookKey }) {
+export default function CarModel3D({ captureRef, insetBottom, poster, plain = false, fit, height, url = MODEL_URL, rotate = true, active = true, onReady, onError, cameraPosition = [6.5, 2.5, 8], frameRadius, view = null, viewKey = 0, environmentFile, environmentGround = { captureHeight: 1.7, radius: 40 }, unitScale, mirrors, lookKey, bounceKey = 0 }) {
   // The loading % is shared by every 3D file on the page, so hide ours once our own car is in.
   const [ready, setReady] = useState(false)
   const [environmentReady, setEnvironmentReady] = useState(false)
@@ -673,10 +705,12 @@ export default function CarModel3D({ captureRef, insetBottom, poster, plain = fa
           <StudioLights />
         )}
 
-        <Suspense fallback={null}>
-          <Car url={url} fit={fit} transparent={transparent} onReady={handleReady} onGround={hdri} onGroundHeight={setGroundHeight} unitScale={unitScale} shadowKey={lookKey} onBounds={frameRadius ? setCarBounds : undefined} onProgress={onCarProgress} />
-        </Suspense>
-        {mirrors && ready && <Mirrors mirrors={mirrors} />}
+        <Bounce bounceKey={bounceKey} disabled={reduceMotion}>
+          <Suspense fallback={null}>
+            <Car url={url} fit={fit} transparent={transparent} onReady={handleReady} onGround={hdri} onGroundHeight={setGroundHeight} unitScale={unitScale} shadowKey={lookKey} onBounds={frameRadius ? setCarBounds : undefined} onProgress={onCarProgress} />
+          </Suspense>
+          {mirrors && ready && <Mirrors mirrors={mirrors} />}
+        </Bounce>
         {insetBottom != null && <ViewShift insetBottom={insetBottom} />}
         {captureRef && frameRadius && (
           <Snapshot captureRef={captureRef} bounds={carBounds} direction={cameraPosition} radius={frameRadius} />

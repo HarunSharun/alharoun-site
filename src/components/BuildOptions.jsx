@@ -22,6 +22,23 @@ function Tick({ on }) {
 
 const choiceProps = (one, on) => (one ? { role: 'radio', 'aria-checked': on } : { 'aria-pressed': on })
 
+// An option's small picture (its `picture`, e.g. /addons/cloth.jpg). While that file doesn't exist
+// (or fails to load) a plain placeholder with the option's icon shows instead.
+export function OptionPicture({ option, className = '' }) {
+  const [failed, setFailed] = useState(false)
+  if (option.picture && !failed) {
+    return <img className={`cfg-pic ${className}`} src={option.picture} alt="" loading="lazy" decoding="async" onError={() => setFailed(true)} />
+  }
+  return (
+    <span className={`cfg-pic is-placeholder ${className}`} aria-hidden="true">
+      {option.icon && <ConfigIcon name={option.icon} width={20} height={20} />}
+    </span>
+  )
+}
+
+// Included in a chosen package: ticked, greyed out, no price, can't be picked on its own.
+const includedProps = (pkg) => (pkg ? { 'aria-disabled': true, title: `Included in ${pkg.name}` } : {})
+
 // Large round colour samples, grouped by finish when the options have one. The name and price of the
 // hovered (or chosen) colour show underneath.
 function Swatches({ group, isOn, onPick, bodyColor, labelId }) {
@@ -90,18 +107,30 @@ function Thumbnails({ group, isOn, onPick, labelId }) {
 }
 
 // Package cards: short name, one-line description, price, tick.
-function Cards({ group, isOn, onPick, labelId }) {
+function Cards({ group, isOn, onPick, labelId, includedIn }) {
   const one = group.type === 'one'
   return (
     <div className="cfg-cards" role={one ? 'radiogroup' : 'group'} aria-labelledby={labelId}>
       {group.options.map((o) => {
-        const on = isOn(o.id)
+        const pkg = includedIn?.(o.id)
+        const on = isOn(o.id) || !!pkg
         return (
-          <button key={o.id} type="button" className={`cfg-card ${on ? 'is-selected' : ''}`} onClick={() => onPick(o)} {...choiceProps(one, on)}>
-            {o.icon && (
-              <span className="cfg-card-icon">
-                <ConfigIcon name={o.icon} width={22} height={22} />
-              </span>
+          <button
+            key={o.id}
+            type="button"
+            className={`cfg-card ${on ? 'is-selected' : ''} ${pkg ? 'is-included' : ''}`}
+            onClick={() => !pkg && onPick(o)}
+            {...choiceProps(one, on)}
+            {...includedProps(pkg)}
+          >
+            {o.picture ? (
+              <OptionPicture option={o} className="cfg-card-pic" />
+            ) : (
+              o.icon && (
+                <span className="cfg-card-icon">
+                  <ConfigIcon name={o.icon} width={22} height={22} />
+                </span>
+              )
             )}
             <span className="cfg-card-body">
               <span className="cfg-card-name">
@@ -113,8 +142,9 @@ function Cards({ group, isOn, onPick, labelId }) {
                   {o.detail}
                 </span>
               )}
+              {pkg && <span className="cfg-included">Included in {pkg.name}</span>}
             </span>
-            <span className="cfg-card-price">{priceText(o.priceUsd)}</span>
+            <span className="cfg-card-price">{pkg ? '' : priceText(o.priceUsd)}</span>
             <Tick on={on} />
           </button>
         )
@@ -124,22 +154,26 @@ function Cards({ group, isOn, onPick, labelId }) {
 }
 
 // Small extras: simple rows with name, price and a switch (or a radio dot in pick-one groups).
-function Rows({ group, isOn, onPick, labelId }) {
+function Rows({ group, isOn, onPick, labelId, includedIn }) {
   const one = group.type === 'one'
   return (
     <div className="cfg-rows" role={one ? 'radiogroup' : 'group'} aria-labelledby={labelId}>
       {group.options.map((o) => {
-        const on = isOn(o.id)
+        const pkg = includedIn?.(o.id)
+        const on = isOn(o.id) || !!pkg
         return (
           <button
             key={o.id}
             type="button"
             role={one ? 'radio' : 'switch'}
             aria-checked={on}
-            className={`cfg-row ${on ? 'is-selected' : ''}`}
-            onClick={() => onPick(o)}
+            className={`cfg-row ${on ? 'is-selected' : ''} ${pkg ? 'is-included' : ''} ${o.picture ? 'has-pic' : ''}`}
+            onClick={() => !pkg && onPick(o)}
+            {...includedProps(pkg)}
           >
-            {o.swatch ? (
+            {o.picture ? (
+              <OptionPicture option={o} className="cfg-row-pic" />
+            ) : o.swatch ? (
               <span className="cfg-row-dot" style={{ background: o.swatch }} />
             ) : (
               <span className="cfg-row-icon">{o.icon && <ConfigIcon name={o.icon} width={20} height={20} />}</span>
@@ -147,8 +181,10 @@ function Rows({ group, isOn, onPick, labelId }) {
             <span className="cfg-row-name">
               {o.name}
               {o.tag && <span className="cfg-tag">{o.tag}</span>}
+              {o.detail && <span className="cfg-row-detail">{o.detail}</span>}
+              {pkg && <span className="cfg-included">Included in {pkg.name}</span>}
             </span>
-            <span className="cfg-row-price">{priceText(o.priceUsd)}</span>
+            <span className="cfg-row-price">{pkg ? '' : priceText(o.priceUsd)}</span>
             <span className={`cfg-switch ${one ? 'is-radio' : ''}`} aria-hidden="true">
               <span className="cfg-switch-knob" />
             </span>

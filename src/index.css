@@ -1716,6 +1716,71 @@ h3 {
   font-weight: 600;
   line-height: 1.35;
 }
+/* Add-on pictures (an option's `picture`, from public/addons/). Missing ones show a plain
+   placeholder tile with the option's icon. */
+.cfg-pic {
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+  border-radius: var(--radius);
+  object-fit: cover;
+}
+.cfg-pic.is-placeholder {
+  border: 1px solid var(--line);
+  background: var(--bg-2);
+  color: var(--faint);
+}
+.cfg-card-pic {
+  width: 56px;
+  height: 56px;
+}
+.cfg-row-pic {
+  width: 44px;
+  height: 44px;
+}
+.cfg-row.has-pic {
+  grid-template-columns: 44px minmax(0, 1fr) auto auto;
+}
+.cfg-row-detail {
+  display: block;
+  margin-top: 2px;
+  color: var(--muted);
+  font-size: var(--fs-caption);
+  line-height: 1.5;
+}
+
+/* Included in a chosen package: ticked, greyed out, no price, can't be picked on its own. */
+.cfg-card.is-included,
+.cfg-row.is-included {
+  border-color: var(--line);
+  box-shadow: none;
+  background: var(--bg-2);
+  cursor: default;
+  opacity: 0.6;
+}
+.cfg-card.is-included:hover,
+.cfg-row.is-included:hover {
+  border-color: var(--line);
+  box-shadow: none;
+  transform: none;
+}
+.cfg-card.is-included:active,
+.cfg-row.is-included:active {
+  transform: none;
+}
+.cfg-included {
+  display: block;
+  margin-top: 2px;
+  color: var(--text-soft);
+  font-size: var(--fs-caption);
+  font-weight: 600;
+  line-height: 1.5;
+}
+/* Summary: a package's included options, indented under it, with no price. */
+.cfg-summary li.cfg-summary-included {
+  padding-left: var(--s-5);
+}
+
 /* Small label next to an option's name (an option's `tag`, e.g. "gloss" on ceramic coating). */
 .cfg-tag {
   display: inline-block;
@@ -2128,6 +2193,13 @@ h3 {
     border-color: var(--gold);
     background: rgba(217, 184, 101, 0.16);
     box-shadow: 0 0 0 1px var(--gold);
+  }
+  /* Included in a chosen package: greyed out here too, not gold. */
+  .cfg-layer .cfg-card.is-included,
+  .cfg-layer .cfg-row.is-included {
+    border-color: rgba(255, 255, 255, 0.16);
+    background: rgba(255, 255, 255, 0.04);
+    box-shadow: none;
   }
   .cfg-layer .cfg-card,
   .cfg-layer .cfg-thumb-card {
