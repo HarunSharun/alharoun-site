@@ -1716,6 +1716,22 @@ h3 {
   font-weight: 600;
   line-height: 1.35;
 }
+/* Small label next to an option's name (an option's `tag`, e.g. "gloss" on ceramic coating). */
+.cfg-tag {
+  display: inline-block;
+  margin-left: var(--s-2);
+  padding: 1px 7px;
+  border: 1px solid var(--gold-line);
+  border-radius: 999px;
+  color: var(--gold);
+  font-size: 10px;
+  font-weight: 600;
+  line-height: 1.5;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  vertical-align: 1px;
+  white-space: nowrap;
+}
 /* Short description: up to two lines in a narrow panel; the full text is in the tooltip. */
 .cfg-card-detail {
   display: -webkit-box;
@@ -1987,6 +2003,12 @@ h3 {
   }
   .cfg-hint {
     display: none;
+  }
+  /* The loading box (message and gold bar) sits in the clear area above the options layer, which
+     covers the lower part of the screen (up to 60% when pulled up). */
+  .cfg .cfg-stage .loading-poster-info {
+    top: 30%;
+    bottom: auto;
   }
   /* Reset view moves to the top corner, away from the options. */
   .cfg-reset {
@@ -2616,8 +2638,8 @@ h3 {
   display: grid;
   justify-items: center;
   gap: var(--s-2);
-  width: min(260px, 70%);
-  padding: var(--s-3) var(--s-4);
+  width: min(300px, 78%);
+  padding: var(--s-3) var(--s-4) 14px;
   border-radius: var(--radius);
   background: rgba(0, 0, 0, 0.55);
   color: #fff;
@@ -2631,21 +2653,27 @@ h3 {
   white-space: nowrap;
 }
 .loading-poster-pct {
-  color: rgba(255, 255, 255, 0.7);
+  color: #f0d48a;
+  font-weight: 600;
   font-variant-numeric: tabular-nums;
 }
+/* The bar sits on the dark loading box in both themes, so it uses a fixed bright gold (the Day
+   theme's darker gold would disappear on it), a clearly visible track and a soft glow. */
 .loading-poster-bar {
   position: relative;
   width: 100%;
-  height: 2px;
+  height: 5px;
   overflow: hidden;
-  border-radius: 2px;
-  background: rgba(255, 255, 255, 0.2);
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.28);
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.08);
 }
 .loading-poster-bar span {
   position: absolute;
   inset: 0;
-  background: var(--gold);
+  border-radius: inherit;
+  background: linear-gradient(90deg, #c9a24b, #f0d48a);
+  box-shadow: 0 0 10px rgba(240, 212, 138, 0.7);
   transform-origin: left;
   transform: scaleX(0);
   transition: transform 0.3s linear;
@@ -2653,6 +2681,18 @@ h3 {
 .loading-poster-bar.is-unknown span {
   width: 35%;
   animation: loading-poster-slide 1.4s ease-in-out infinite;
+}
+/* Home page showcase: the same loading box, centred on the car area. */
+.showcase-loading {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  pointer-events: none;
+}
+.showcase-loading .loading-poster-info {
+  position: static;
+  transform: none;
 }
 /* "contain" pictures (Guess) fade out at the edges, so the picture's own background melts into the
    viewer's whatever the screen shape. */
@@ -2662,6 +2702,46 @@ h3 {
 }
 /* Build page: sit above the "Drag to turn" and "Reset view" pills. */
 .cfg-stage .loading-poster-info {
+  bottom: 84px;
+}
+/* 3D failed to load (src/components/ModelFallback.jsx): the loading picture stays, with a small
+   "Tap to retry" button where the loading box sits. Same dark glass and bright gold in both themes. */
+.model-fallback.is-plain {
+  background: transparent;
+}
+.model-retry {
+  position: absolute;
+  left: 50%;
+  bottom: clamp(20px, 6%, 48px);
+  transform: translateX(-50%);
+  min-height: 40px;
+  padding: 0 18px;
+  border: 1px solid rgba(240, 212, 138, 0.55);
+  border-radius: 999px;
+  background: rgba(0, 0, 0, 0.55);
+  color: #f0d48a;
+  font-size: var(--fs-caption);
+  font-weight: 600;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  white-space: nowrap;
+  backdrop-filter: blur(6px);
+  pointer-events: auto; /* the picture lets touches through; the button doesn't */
+  transition: background-color 0.3s, border-color 0.3s;
+}
+.model-retry:hover,
+.model-retry:focus-visible {
+  background: rgba(0, 0, 0, 0.75);
+  border-color: #f0d48a;
+}
+/* Home page hero: centred on the car area, like the loading box there. */
+.showcase-car .model-retry {
+  top: 50%;
+  bottom: auto;
+  transform: translate(-50%, -50%);
+}
+/* Build page: above the "Drag to turn" and "Reset view" pills, like the loading box. */
+.cfg-stage .model-retry {
   bottom: 84px;
 }
 @keyframes loading-poster-slide {
@@ -2723,6 +2803,10 @@ h3 {
   }
   /* The loading message sits under the question bar, clear of the answers. */
   .guess-frame .loading-poster-info {
+    top: 76px;
+    bottom: auto;
+  }
+  .guess-frame .model-retry {
     top: 76px;
     bottom: auto;
   }

@@ -14,6 +14,7 @@
 //   image      a picture (wheels: rendered from our own 3D model by scripts/wheel-thumbnails.html)
 //   detail     the one-line description on a card
 //   icon       the small picture on cards and rows (see src/components/ConfigIcons.jsx)
+//   tag        optional one-word label shown as a small pill next to the name, e.g. 'gloss'
 //   look       what it changes on the 3D car. Options without `look` still add to the price and
 //              the summary.
 //     look.paint      { tint, roughness?, metalness? }  the body paint (MODEL.paintMaterial), which the
@@ -23,6 +24,10 @@
 //                     averages to that colour but keeps its detail (grain, ribs, leather).
 //     look.nodes      { <object>: true (show) | false (hide) }
 //     look.swaps      { <slot>: <material> }  put that material on every object in MODEL.slots[slot]
+//     look.coat       { roughnessScale, clearcoat, clearcoatRoughness }  a finish ON TOP of whatever
+//                     paint is chosen (e.g. ceramic coating): the paint's roughness is multiplied by
+//                     roughnessScale and a clear coat is added. It covers the body paint and the
+//                     parts painted to match it, but never matte (magno) paint or chrome.
 //   Names must match the 3D file exactly (Blender names; see MODEL below). Materials are copied
 //   per object before they are changed, so materials shared with other parts are never touched.
 //
@@ -150,6 +155,9 @@ const DARK_CHROME = { tint: '#45474b', metalness: 1, roughness: 0.15 }
 const BLACK_BOARDS = { tint: '#151515' }
 const EXTERIOR_TRIM = ['trim_grille', 'trim_mirrors', 'trim_windows', 'trim_badges', 'trim_exhaust']
 const allTrim = (finish) => Object.fromEntries(EXTERIOR_TRIM.map((name) => [name, finish]))
+// Ceramic coating: roughness x0.45 (the body paint goes from 0.14 to 0.06, so reflections are
+// sharper) plus a full, very smooth clear coat on top (the wet-look layer). Subtle on purpose.
+const CERAMIC_COAT = { roughnessScale: 0.45, clearcoat: 1, clearcoatRoughness: 0.03 }
 // The file has two running-board materials on two overlapping meshes; both change together.
 const RUNNING_BOARDS = { running_boards: BLACK_BOARDS, 'running_boards.001': BLACK_BOARDS }
 
@@ -476,7 +484,18 @@ export const CATEGORIES = [
         options: [
           { id: 'rear-entertainment', view: 'cabin', name: 'Rear-seat entertainment', detail: 'Two screens on the front seat backs for rear passengers.', priceUsd: 2990, icon: 'screen' },
           { id: 'burmester', view: 'cabin', name: 'Burmester High-End 3D surround sound', detail: 'Premium sound system with speakers in the roof.', priceUsd: 4950, estimate: true, icon: 'speaker' },
-          { id: 'ceramic-coating', view: 'overview', name: 'Ceramic paint protection', detail: 'A hard coat that keeps the paint glossy and easy to clean.', priceUsd: 1200, estimate: true, icon: 'sparkle' },
+          {
+            id: 'ceramic-coating',
+            view: 'overview',
+            name: 'Ceramic paint protection',
+            detail: 'A hard coat that keeps the paint glossy and easy to clean.',
+            priceUsd: 1200,
+            estimate: true,
+            icon: 'sparkle',
+            tag: 'gloss',
+            // No new part: the paint itself gets glossier (see look.coat above).
+            look: { coat: CERAMIC_COAT },
+          },
         ],
       },
       {

@@ -2,8 +2,9 @@ import { Component, Suspense, useCallback, useEffect, useMemo, useState } from '
 import * as THREE from 'three'
 import { Canvas, useThree } from '@react-three/fiber'
 import { OrbitControls, Center, ContactShadows, Environment, Lightformer } from '@react-three/drei'
-import { useGLTFWithProgress } from '../gltfSetup.js'
+import { useGLTFWithProgress, forgetModel } from '../gltfSetup.js'
 import LoadingPoster from './LoadingPoster.jsx'
+import ModelFallback from './ModelFallback.jsx'
 import ViewShift from './ViewShift.jsx'
 
 // Downloads the next question's model into the browser cache after the current car is showing, at
@@ -20,6 +21,8 @@ function prefetchModel(url) {
   document.head.appendChild(link)
 }
 
+// If the car's file can't be loaded, show its loading picture with a "Tap to retry" button instead of
+// an error message. The error is logged to the console for debugging.
 class ViewerBoundary extends Component {
   state = { failed: false }
 
@@ -27,11 +30,20 @@ class ViewerBoundary extends Component {
     return { failed: true }
   }
 
+  componentDidCatch(error) {
+    console.warn('Guess 3D car could not be loaded:', error)
+  }
+
+  retry = () => {
+    forgetModel(this.props.url) // otherwise the loader hands back the same failed download
+    this.setState({ failed: false })
+  }
+
   render() {
     if (this.state.failed) {
       return (
-        <div style={{ height: '100%', display: 'grid', placeItems: 'center', background: 'var(--surface)', color: 'var(--muted)' }}>
-          3D model could not load
+        <div style={{ position: 'relative', height: '100%', background: 'var(--viewer-bg)' }}>
+          <ModelFallback image={this.props.poster} fit="contain" onRetry={this.retry} />
         </div>
       )
     }
@@ -121,7 +133,7 @@ export default function GuessViewer({ url, prefetch, poster, phone = false, inse
   }, [ready, prefetch, url])
 
   return (
-    <ViewerBoundary key={url}>
+    <ViewerBoundary key={url} url={url} poster={poster}>
       <div
         style={{
           position: 'relative',

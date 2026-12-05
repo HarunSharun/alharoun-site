@@ -104,6 +104,15 @@ export default function useBuildLook(scene, enabled) {
   }, [parts, look, enabled, invalidate])
 }
 
+// A MeshPhysicalMaterial with all of a standard material's settings (textures, colour, roughness...),
+// so it can take a clear coat.
+function toPhysical(base) {
+  const m = new THREE.MeshPhysicalMaterial()
+  THREE.MeshStandardMaterial.prototype.copy.call(m, base)
+  m.defines = { STANDARD: '', PHYSICAL: '' } // copy() above reset these to the standard ones
+  return m
+}
+
 // Puts the merged look on the scene's meshes and objects (see useBuildLook).
 function applyLook(parts, look) {
   for (const mesh of parts.meshes) {
@@ -117,14 +126,26 @@ function applyLook(parts, look) {
       continue
     }
     // This object's own copy of the material, reset to the original, then changed.
+    // A clear coat needs a "physical" material; plain ones get a separate physical copy for it.
     const copies = (mesh.userData.buildCopies ??= {})
-    const m = (copies[base.name] ??= base.clone())
+    const physicalCopy = change.coat && !base.isMeshPhysicalMaterial
+    const key = physicalCopy ? `${base.name}#coat` : base.name
+    const m = (copies[key] ??= physicalCopy ? toPhysical(base) : base.clone())
     m.color.copy(base.color)
     m.roughness = base.roughness
     m.metalness = base.metalness
+    if (m.isMeshPhysicalMaterial) {
+      m.clearcoat = base.clearcoat ?? 0
+      m.clearcoatRoughness = base.clearcoatRoughness ?? 0
+    }
     if (change.tint) applyTint(m, base, change.tint)
     if (change.roughness != null) m.roughness = change.roughness
     if (change.metalness != null) m.metalness = change.metalness
+    if (change.coat) {
+      m.roughness *= change.coat.roughnessScale ?? 1
+      m.clearcoat = change.coat.clearcoat ?? 0
+      m.clearcoatRoughness = change.coat.clearcoatRoughness ?? 0
+    }
     mesh.material = m
   }
   for (const [name, objs] of parts.nodes) {

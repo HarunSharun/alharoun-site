@@ -57,6 +57,17 @@ export function mergedLook(sel) {
     Object.assign(look.nodes, o.look.nodes)
     Object.assign(look.swaps, o.look.swaps)
   }
+  // A coat (ceramic coating) goes on last, over whatever paint the other options chose: the body
+  // paint and the parts painted to match it. Matte paint (an option set roughness >= 0.5, e.g. magno)
+  // and chrome (metalness >= 0.9, e.g. Dark Chrome mirror caps) are left as they are.
+  const coat = selectedOptions(sel).findLast((o) => o.look?.coat)?.look.coat
+  if (coat) {
+    for (const name of [MODEL.paintMaterial, ...MODEL.followBody]) {
+      const m = look.materials[name] ?? {}
+      if ((m.roughness ?? 0) >= 0.5 || (m.metalness ?? 0) >= 0.9) continue
+      setMaterial(name, { coat })
+    }
+  }
   return look
 }
 

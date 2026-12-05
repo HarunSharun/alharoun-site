@@ -20,7 +20,8 @@ export default function LoadingPoster({ image, show, progress = null, fit = 'cov
   }, [show])
 
   if (gone) return null
-  const pct = progress == null ? null : Math.max(0, Math.min(1, progress))
+  // Nothing downloaded yet counts as unknown, so the bar shows a moving segment instead of an empty track.
+  const pct = progress == null || progress <= 0 ? null : Math.min(1, progress)
 
   return (
     <div className={`loading-poster ${show ? '' : 'is-done'}`} role="status" aria-live="polite" aria-busy={show}>

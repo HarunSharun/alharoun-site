@@ -24,3 +24,9 @@ function withDraco(loader) {
 export function useGLTFWithProgress(url, onProgress) {
   return useLoader(GLTFLoader, url, withDraco, onProgress)
 }
+
+// Forget a model so the next attempt downloads it again. The loader also remembers a failed
+// download, so "Tap to retry" must call this first or it would just get the same error back.
+export function forgetModel(url) {
+  useLoader.clear(GLTFLoader, url)
+}

@@ -5,6 +5,7 @@ import * as THREE from 'three'
 import { Canvas, useFrame, useThree } from '@react-three/fiber'
 import { useGLTF, ContactShadows, Environment, Lightformer, useProgress } from '@react-three/drei'
 import useBuildLook, { BUILD_MODEL_URL } from './useBuildLook.js'
+import ModelFallback from './ModelFallback.jsx'
 import { SHOWCASE, SHOWCASE_SECONDS } from '../data/showcase.js'
 
 // "Lights down, lights up" between cars (see .showcase-dim in index.css; keep the times in sync):
@@ -144,7 +145,7 @@ class CarErrorBoundary extends Component {
     return { failed: true }
   }
   componentDidCatch(error) {
-    console.warn('3D car could not be shown:', error?.message)
+    console.warn('Showcase 3D car could not be loaded:', error)
     this.props.onError()
   }
   render() {
@@ -152,19 +153,24 @@ class CarErrorBoundary extends Component {
   }
 }
 
-const overlay = {
-  position: 'absolute',
-  inset: 0,
-  display: 'grid',
-  placeItems: 'center',
-  pointerEvents: 'none',
-  color: 'var(--muted, #888)',
-}
-
+// While a car loads: the same message and gold progress bar as the Build and Guess pages.
 function LoadingText() {
   const { active, progress } = useProgress()
   if (!active) return null
-  return <div style={{ ...overlay, fontWeight: 600 }}>{Math.round(progress)}%</div>
+  const pct = Math.round(progress)
+  return (
+    <div className="showcase-loading" role="status" aria-live="polite">
+      <div className="loading-poster-info">
+        <p className="loading-poster-label">
+          Loading the car…{pct > 0 && <span className="loading-poster-pct"> {pct}%</span>}
+        </p>
+        {/* Nothing counted yet: a moving gold segment shows it is working. */}
+        <div className={`loading-poster-bar ${pct > 0 ? '' : 'is-unknown'}`} role="progressbar" aria-label="Loading the 3D car" aria-valuemin={0} aria-valuemax={100} aria-valuenow={pct}>
+          <span style={pct > 0 ? { transform: `scaleX(${progress / 100})` } : undefined} />
+        </div>
+      </div>
+    </div>
+  )
 }
 
 export default function HeroShowcase() {
@@ -179,6 +185,7 @@ export default function HeroShowcase() {
   const [phase, setPhase] = useState('shown')
   const [ready, setReady] = useState({}) // { index: true } once a car is loaded
   const [failed, setFailed] = useState({}) // cars whose file could not be loaded
+  const [tries, setTries] = useState({}) // { index: n } retries per car, part of its key
   const [round, setRound] = useState(0) // restarts the progress bar
   const [onScreen, setOnScreen] = useState(true)
   const [tabVisible, setTabVisible] = useState(() => document.visibilityState !== 'hidden')
@@ -311,6 +318,13 @@ export default function HeroShowcase() {
     }
   }
 
+  // "Tap to retry" on a car that failed to load: forget the failed download and load it again.
+  const retryCurrent = () => {
+    useGLTF.clear(SHOWCASE[current].model)
+    setFailed((f) => ({ ...f, [current]: false }))
+    setTries((t) => ({ ...t, [current]: (t[current] ?? 0) + 1 }))
+  }
+
   const cars = [current, ...(incoming !== null && incoming !== current ? [incoming] : [])]
   const car = SHOWCASE[current]
   const nameVisible = phase === 'shown'
@@ -357,7 +371,8 @@ export default function HeroShowcase() {
           <Turntable angleRef={angleRef} spinning={spinning}>
             {cars.map((i) => (
               // Each car has its own Suspense, so loading the next one never hides the current one.
-              <CarErrorBoundary key={i} onError={() => onError(i)}>
+              // A retry gives the car a fresh key, so it loads again from scratch.
+              <CarErrorBoundary key={`${i}-${tries[i] ?? 0}`} onError={() => onError(i)}>
                 <Suspense fallback={null}>
                   <ShowcaseCar
                     car={SHOWCASE[i]}
@@ -373,9 +388,8 @@ export default function HeroShowcase() {
         </Canvas>
         <div className={`showcase-dim ${phase === 'dimming' ? 'is-on' : ''}`} aria-hidden="true" />
         {failed[current] ? (
-          <div style={{ ...overlay, fontSize: 13, letterSpacing: '0.14em', textTransform: 'uppercase' }}>
-            3D view unavailable
-          </div>
+          // No error message: the car's still picture (if it has one) and a "Tap to retry" button.
+          <ModelFallback image={car.poster} plain onRetry={retryCurrent} />
         ) : (
           !ready[current] && <LoadingText />
         )}

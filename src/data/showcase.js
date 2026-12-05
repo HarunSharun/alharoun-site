@@ -21,6 +21,9 @@
 // same ground. If one still looks off, these two OPTIONAL fields fine-tune it:
 //   scale    size multiplier, e.g. 0.95 = 5% smaller, 1.1 = 10% bigger (default 1)
 //   yOffset  raise (+) or lower (-) the car, as a fraction of its own height, e.g. 0.02 (default 0)
+//   poster   OPTIONAL still picture shown with a "Tap to retry" button if the 3D file can't be loaded,
+//            e.g. '/images/c43-still.jpg' (a transparent PNG/WebP of the car looks best on the hero).
+//            Without one, only the button shows.
 //
 // EXAMPLE
 //   { name: 'AMG GT', model: '/models/amg-gt.glb', link: '/inventory?model=AMG GT', rotationOffset: 0 },

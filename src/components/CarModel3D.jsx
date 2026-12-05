@@ -1,4 +1,5 @@
-import { useGLTFWithProgress } from '../gltfSetup.js'
+import { useGLTFWithProgress, forgetModel } from '../gltfSetup.js'
+import ModelFallback from './ModelFallback.jsx'
 import { Component, Suspense, useCallback, useMemo, useEffect, useRef, useState } from 'react'
 import * as THREE from 'three'
 import { Canvas, useFrame, useThree } from '@react-three/fiber'
@@ -462,35 +463,24 @@ function LoadingText() {
   )
 }
 
-// If the 3D model fails to load (e.g. weak mobile connection), show a quiet note
-// instead of letting the error take down the whole page.
+// If the 3D model fails to load (e.g. weak mobile connection), the page carries on: the visitor sees
+// the loading picture with a "Tap to retry" button (no error message), and the error goes to the console.
 class ModelErrorBoundary extends Component {
   state = { failed: false }
   static getDerivedStateFromError() {
     return { failed: true }
   }
   componentDidCatch(error) {
-    console.warn('3D car could not be shown:', error?.message)
+    console.warn('3D car could not be loaded:', error)
     this.props.onError?.(error)
+  }
+  retry = () => {
+    this.props.onRetry?.()
+    this.setState({ failed: false })
   }
   render() {
     if (!this.state.failed) return this.props.children
-    return (
-      <div
-        style={{
-          position: 'absolute',
-          inset: 0,
-          display: 'grid',
-          placeItems: 'center',
-          color: 'var(--muted, #888)',
-          fontSize: 13,
-          letterSpacing: '0.14em',
-          textTransform: 'uppercase',
-        }}
-      >
-        3D view unavailable
-      </div>
-    )
+    return <ModelFallback image={this.props.poster} plain={this.props.plain} onRetry={this.retry} />
   }
 }
 
@@ -622,7 +612,16 @@ export default function CarModel3D({ captureRef, insetBottom, poster, plain = fa
         background: plain ? 'transparent' : 'var(--viewer-bg)',
       }}
     >
-      <ModelErrorBoundary onError={onError}>
+      <ModelErrorBoundary
+        onError={onError}
+        poster={poster}
+        plain={plain}
+        // Download the car again from scratch, with the loading picture and bar from the start.
+        onRetry={() => {
+          forgetModel(url)
+          setCarProgress(null)
+        }}
+      >
       <Canvas
         // "percentage" = PCFShadowMap. The default (soft = PCFSoftShadowMap) was removed in three r18x
         // and only logs a warning before falling back to PCF anyway.

@@ -104,7 +104,10 @@ function Cards({ group, isOn, onPick, labelId }) {
               </span>
             )}
             <span className="cfg-card-body">
-              <span className="cfg-card-name">{o.name}</span>
+              <span className="cfg-card-name">
+                {o.name}
+                {o.tag && <span className="cfg-tag">{o.tag}</span>}
+              </span>
               {o.detail && (
                 <span className="cfg-card-detail" title={o.detail}>
                   {o.detail}
@@ -143,6 +146,7 @@ function Rows({ group, isOn, onPick, labelId }) {
             )}
             <span className="cfg-row-name">
               {o.name}
+              {o.tag && <span className="cfg-tag">{o.tag}</span>}
             </span>
             <span className="cfg-row-price">{priceText(o.priceUsd)}</span>
             <span className={`cfg-switch ${one ? 'is-radio' : ''}`} aria-hidden="true">
