@@ -6,8 +6,25 @@ import { useAdminCars } from '../lib/cars.js'
 
 const naira = (n) => (n == null ? 'Price on request' : '₦' + n.toLocaleString('en-NG'))
 // 'Mercedes-AMG G 63' -> 'mercedesamgg63', so 'G63', 'g 63' and 'G 63' all match.
-const squash = (text) => text.toLowerCase().replace(/[^a-z0-9]/g, '')
-const km =(n) => (n == null ? 'Mileage on request' : n.toLocaleString('en-NG') + ' km')
+const squash = (text) => String(text ?? '').toLowerCase().replace(/[^a-z0-9]/g, '')
+const km = (n) => (n == null ? 'Mileage on request' : n.toLocaleString('en-NG') + ' km')
+
+// Search: every word typed must appear somewhere in the car's name, year, condition or description.
+function matchesSearch(car, query) {
+  const words = query.split(/\s+/).map(squash).filter(Boolean)
+  if (!words.length) return true
+  const text = squash([car.model, car.year, car.conditionNotes, car.description].join(' '))
+  return words.every((w) => text.includes(w))
+}
+
+function SearchIcon(props) {
+  return (
+    <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="1.8" aria-hidden="true" {...props}>
+      <circle cx="11" cy="11" r="7" />
+      <path d="m20 20-4-4" strokeLinecap="round" />
+    </svg>
+  )
+}
 
 function CarCard({ car }) {
   const name = [car.year, car.model].filter(Boolean).join(' ')
@@ -21,11 +38,7 @@ function CarCard({ car }) {
         {photos.length > 0 ? (
           <div className="inv-strip" tabIndex={0} aria-label={`Photos of the ${name}`}>
             {photos.map((src, i) => (
-              <Picture
-                key={src}
-                src={src}
-                alt={`${name}, photo ${i + 1} of ${photos.length}`}
-              />
+              <Picture key={src} src={src} alt={`${name}, photo ${i + 1} of ${photos.length}`} />
             ))}
           </div>
         ) : (
@@ -35,23 +48,17 @@ function CarCard({ car }) {
         )}
         {sold && <span className="inv-badge">Sold</span>}
         {reserved && <span className="inv-badge">Reserved</span>}
-        {photos.length > 1 && <span className="inv-count">{photos.length} photos · swipe</span>}
+        {photos.length > 1 && <span className="inv-count">{photos.length} photos</span>}
       </div>
 
-      <div className="card-body">
-        <strong>{car.model}</strong>
-        <p className="muted inv-meta">
-          {car.year ? `${car.year} · ` : ''}{km(car.mileage)}
-        </p>
-        <p className="price">{naira(car.price)}</p>
-        {car.description && <p>{car.description}</p>}
-        {car.conditionNotes && (
-          <p className="muted inv-notes">
-            <span>Condition:</span> {car.conditionNotes}
-          </p>
-        )}
+      <div className="inv-body">
+        <h3 className="inv-name">{car.model}</h3>
+        <p className="inv-meta">{[car.year, km(car.mileage)].filter(Boolean).join(' · ')}</p>
+        <p className="inv-price">{naira(car.price)}</p>
+        {car.conditionNotes && <span className="inv-tag">{car.conditionNotes}</span>}
+        {car.description && <p className="inv-desc">{car.description}</p>}
         <a
-          className={`btn btn-block ${sold ? 'btn-ghost' : ''}`}
+          className={`btn btn-sm btn-block inv-btn ${sold ? 'btn-ghost' : ''}`}
           href={whatsappLink(
             sold
               ? `Hi Al Haroun, I saw the ${name} is sold. Do you have a similar one?`
@@ -60,7 +67,7 @@ function CarCard({ car }) {
           target="_blank"
           rel="noopener noreferrer"
         >
-          {sold ? 'Ask for a similar car' : 'Enquire on WhatsApp'}
+          {sold ? 'Ask for similar' : 'Enquire'}
         </a>
       </div>
     </article>
@@ -75,18 +82,46 @@ export default function Inventory() {
   // Optional model filter from the home page showcase (?model=G 63).
   const modelFilter = (params.get('model') ?? '').trim()
   const matchesModel = (c) => !modelFilter || squash(c.model).includes(squash(modelFilter))
+  // Search box text (?q=...), kept in the URL like the tab.
+  const query = params.get('q') ?? ''
+
+  const update = (changes) => {
+    const next = { tab: activeId, model: modelFilter, q: query, ...changes }
+    setParams(Object.fromEntries(Object.entries(next).filter(([, v]) => v)), { replace: true })
+  }
+
   // Cars added on the admin page, plus any written into src/data/cars.js.
   const { cars: adminCars, loading } = useAdminCars()
+  const found = [...adminCars, ...CARS].filter((c) => matchesModel(c) && matchesSearch(c, query))
+  const countIn = (id) => found.filter((c) => c.category === id).length
   // Available cars first, then reserved, then sold.
   const order = { reserved: 1, sold: 2 }
-  const cars = [...adminCars, ...CARS]
-    .filter((c) => c.category === activeId && matchesModel(c))
+  const cars = found
+    .filter((c) => c.category === activeId)
     .sort((a, b) => (order[a.status] ?? 0) - (order[b.status] ?? 0))
+  const other = CATEGORIES.find((c) => c.id !== activeId && countIn(c.id) > 0)
 
   return (
     <main className="page">
       <p className="eyebrow">INVENTORY</p>
       <h1 className="display inv-title">Browse cars</h1>
+
+      <form className="inv-search" role="search" onSubmit={(e) => e.preventDefault()}>
+        <SearchIcon className="inv-search-icon" />
+        <input
+          type="search"
+          value={query}
+          onChange={(e) => update({ q: e.target.value })}
+          placeholder="Search model, year or condition"
+          aria-label="Search cars"
+          enterKeyHint="search"
+        />
+        {query && (
+          <button type="button" className="inv-search-clear" onClick={() => update({ q: '' })} aria-label="Clear search">
+            ×
+          </button>
+        )}
+      </form>
 
       <div className="row inv-tabs" role="tablist" aria-label="Car categories">
         {CATEGORIES.map((c) => (
@@ -98,9 +133,10 @@ export default function Inventory() {
             aria-selected={c.id === activeId}
             aria-controls="inv-panel"
             className={`chip ${c.id === activeId ? 'active' : ''}`}
-            onClick={() => setParams(modelFilter ? { tab: c.id, model: modelFilter } : { tab: c.id }, { replace: true })}
+            onClick={() => update({ tab: c.id })}
           >
             {c.label}
+            {!loading && <span className="inv-tab-count"> ({countIn(c.id)})</span>}
           </button>
         ))}
       </div>
@@ -110,7 +146,7 @@ export default function Inventory() {
         {modelFilter && (
           <p className="inv-filter">
             Showing <strong>{modelFilter}</strong> only.{' '}
-            <button type="button" className="link-u inv-filter-clear" onClick={() => setParams({ tab: activeId }, { replace: true })}>
+            <button type="button" className="link-u inv-filter-clear" onClick={() => update({ model: '' })}>
               Show all cars
             </button>
           </p>
@@ -119,10 +155,25 @@ export default function Inventory() {
         {loading && cars.length === 0 ? (
           <p className="muted">Loading cars…</p>
         ) : cars.length > 0 ? (
-          <div className="card-grid">
+          <div className="inv-grid">
             {cars.map((car) => (
               <CarCard key={car.id} car={car} />
             ))}
+          </div>
+        ) : query ? (
+          <div className="card inv-empty">
+            <p className="eyebrow">NO MATCHES</p>
+            <h2>No cars match “{query}” in {active.label}</h2>
+            {other ? (
+              <button type="button" className="btn" onClick={() => update({ tab: other.id })}>
+                See {countIn(other.id)} in {other.label}
+              </button>
+            ) : (
+              <p className="muted">Try another word, or tell us what you are looking for and we'll find it.</p>
+            )}
+            <button type="button" className="btn btn-ghost" onClick={() => update({ q: '' })}>
+              Clear search
+            </button>
           </div>
         ) : (
           <div className="card inv-empty">
