@@ -1,4 +1,4 @@
-import { useEffect } from 'react'
+import { lazy, Suspense, useEffect } from 'react'
 import { Routes, Route, useLocation } from 'react-router-dom'
 import Home from './pages/Home.jsx'
 import Builder from './pages/Builder.jsx'
@@ -6,6 +6,9 @@ import Guess from './pages/Guess.jsx'
 import Inventory from './pages/Inventory.jsx'
 import SiteNav from './components/SiteNav.jsx'
 import SiteFooter from './components/SiteFooter.jsx'
+
+// The private admin page is only downloaded when someone opens /admin.
+const Admin = lazy(() => import('./pages/Admin.jsx'))
 
 // Browser tab title and search-engine description for each page.
 const META = {
@@ -22,6 +25,10 @@ const META = {
   '/build': {
     title: 'Build Your Mercedes | Al Haroun',
     description: 'Choose paint, wheels and parts on a 3D Mercedes-Benz, then send your build to Al Haroun.',
+  },
+  '/admin': {
+    title: 'Admin | Al Haroun',
+    description: 'Private admin page.',
   },
   '/guess': {
     title: 'Guess the Mercedes | Al Haroun',
@@ -65,6 +72,14 @@ export default function App() {
           <Route path="/build" element={<Builder />} />
           <Route path="/guess" element={<Guess />} />
           <Route path="/inventory" element={<Inventory />} />
+          <Route
+            path="/admin"
+            element={
+              <Suspense fallback={<main className="page" />}>
+                <Admin />
+              </Suspense>
+            }
+          />
         </Routes>
       </div>
 

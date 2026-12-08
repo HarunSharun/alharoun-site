@@ -1,0 +1,366 @@
+/* Admin page (/admin). Uses the site's colour tokens, so it follows the dark and gold look. */
+
+.admin {
+  max-width: 960px;
+  display: grid;
+  gap: var(--s-6);
+}
+.admin code {
+  color: var(--gold);
+}
+.admin-title {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: clamp(2rem, 1.5rem + 2vw, 3rem);
+  line-height: 1.1;
+}
+.admin-subtitle {
+  margin: 0 0 var(--s-5);
+  font-family: var(--font-display);
+  font-size: clamp(1.5rem, 1.3rem + 1vw, 2rem);
+  line-height: 1.15;
+}
+.admin-card {
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  padding: clamp(20px, 4vw, 36px);
+  display: grid;
+  gap: var(--s-5);
+}
+.admin-card .admin-subtitle {
+  margin: 0;
+}
+.admin-narrow {
+  width: 100%;
+  max-width: 440px;
+  margin: 0 auto;
+}
+.admin-head {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: var(--s-4);
+  flex-wrap: wrap;
+}
+.admin-who {
+  margin: var(--s-2) 0 0;
+  font-size: var(--fs-small);
+  overflow-wrap: anywhere;
+}
+.admin-anchor {
+  scroll-margin-top: calc(var(--nav-h) + 16px);
+}
+
+/* Form fields */
+.admin-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--s-5);
+}
+.admin-wide {
+  grid-column: 1 / -1;
+}
+.admin-field {
+  display: grid;
+  gap: var(--s-2);
+  align-content: start;
+  justify-items: start;
+}
+.admin-field > span {
+  font-size: var(--fs-caption);
+  font-weight: 600;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--text-soft);
+}
+.admin-field em {
+  font-style: normal;
+  letter-spacing: 0;
+}
+.admin-field small {
+  font-size: var(--fs-small);
+  color: var(--gold);
+}
+.admin-field small.muted {
+  color: var(--muted);
+}
+.admin-field input,
+.admin-field textarea {
+  width: 100%;
+  min-height: 48px;
+  padding: 12px 14px;
+  border: 1px solid var(--line-strong);
+  border-radius: 2px;
+  background: var(--bg);
+  color: var(--text);
+  font: inherit;
+  font-size: 16px; /* 16px stops phones from zooming in on the field */
+  transition: border-color 0.2s;
+}
+.admin-field textarea {
+  resize: vertical;
+  min-height: 110px;
+}
+.admin-field input:focus-visible,
+.admin-field textarea:focus-visible {
+  outline: none;
+  border-color: var(--gold);
+  box-shadow: 0 0 0 1px var(--gold);
+}
+.admin-file {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  opacity: 0;
+  pointer-events: none;
+}
+
+/* Photo thumbnails in the form */
+.admin-thumbs {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--s-3);
+}
+.admin-thumbs li {
+  position: relative;
+  width: 96px;
+  height: 72px;
+  border: 1px solid var(--line);
+  border-radius: 2px;
+  overflow: hidden;
+  background: var(--media-bg);
+}
+.admin-thumbs li.is-new {
+  border-color: var(--gold-line);
+}
+.admin-thumbs img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.admin-thumbs button {
+  position: absolute;
+  top: 2px;
+  right: 2px;
+  width: 32px;
+  height: 32px;
+  border: 0;
+  border-radius: 50%;
+  background: rgba(0, 0, 0, 0.75);
+  color: #fff;
+  font-size: 20px;
+  line-height: 1;
+  cursor: pointer;
+}
+.admin-thumbs button:hover {
+  background: #000;
+  color: var(--gold);
+}
+
+.admin-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--s-3);
+}
+
+/* Messages */
+.admin-status,
+.admin-ok,
+.admin-error {
+  margin: 0;
+  font-size: var(--fs-small);
+}
+.admin-status {
+  color: var(--text-soft);
+}
+.admin-ok {
+  color: var(--gold);
+}
+.admin-error {
+  display: grid;
+  gap: var(--s-3);
+  justify-items: start;
+  padding: 12px 14px;
+  border: 1px solid var(--wrong);
+  border-radius: 2px;
+  color: var(--text);
+}
+.admin-error p {
+  margin: 0;
+}
+
+/* Car list */
+.admin-cars {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: var(--s-4);
+}
+.admin-car {
+  display: grid;
+  grid-template-columns: 160px minmax(0, 1fr);
+  gap: var(--s-5);
+  padding: var(--s-4);
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  transition: opacity 0.2s;
+}
+.admin-car.is-busy {
+  opacity: 0.6;
+}
+.admin-car-pic {
+  aspect-ratio: 4 / 3;
+  border-radius: 2px;
+  overflow: hidden;
+  background: var(--media-bg);
+  display: grid;
+  place-items: center;
+  color: var(--faint);
+  font-size: var(--fs-caption);
+}
+.admin-car-pic img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.admin-car-body {
+  display: grid;
+  gap: var(--s-3);
+  align-content: start;
+}
+.admin-car-top {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--s-2) var(--s-3);
+}
+.admin-car-top strong {
+  font-size: 1.05rem;
+}
+.admin-car-meta,
+.admin-car-price {
+  margin: 0;
+}
+.admin-car-price {
+  color: var(--gold);
+  font-weight: 600;
+}
+.admin-badge {
+  padding: 3px 8px;
+  border: 1px solid var(--line-strong);
+  border-radius: 2px;
+  font-size: 0.7rem;
+  font-weight: 600;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--text-soft);
+}
+.admin-badge.is-reserved,
+.admin-badge.is-featured {
+  border-color: var(--gold);
+  color: var(--gold);
+}
+.admin-badge.is-sold {
+  border-color: var(--wrong);
+  color: var(--wrong);
+}
+
+/* Available / Reserved / Sold switch */
+.admin-seg {
+  display: inline-flex;
+  max-width: 100%;
+  border: 1px solid var(--line-strong);
+  border-radius: 2px;
+  overflow: hidden;
+  justify-self: start;
+}
+.admin-seg button {
+  min-height: 44px;
+  padding: 0 16px;
+  border: 0;
+  border-left: 1px solid var(--line-strong);
+  background: transparent;
+  color: var(--text);
+  font: inherit;
+  font-size: var(--fs-caption);
+  font-weight: 600;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  cursor: pointer;
+}
+.admin-seg button:first-child {
+  border-left: 0;
+}
+.admin-seg button:hover:not(:disabled) {
+  color: var(--gold);
+}
+.admin-seg button[aria-pressed='true'] {
+  background: var(--gold);
+  color: var(--on-gold);
+  cursor: default;
+}
+.admin-seg button:disabled:not([aria-pressed='true']) {
+  opacity: 0.5;
+  cursor: wait;
+}
+
+.admin-car-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--s-3);
+}
+.admin-check {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--s-2);
+  min-height: 40px;
+  margin-right: auto;
+  cursor: pointer;
+  font-size: var(--fs-small);
+}
+.admin-check input {
+  width: 20px;
+  height: 20px;
+  accent-color: var(--gold);
+}
+.admin-delete:hover {
+  border-color: var(--wrong);
+  color: var(--wrong);
+}
+.admin button:disabled {
+  cursor: not-allowed;
+}
+.admin .btn:disabled {
+  opacity: 0.55;
+}
+
+/* Phones */
+@media (max-width: 640px) {
+  .admin-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .admin-car {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .admin-car-pic {
+    aspect-ratio: 16 / 9;
+  }
+  .admin-seg {
+    display: flex;
+    justify-self: stretch;
+  }
+  .admin-seg button {
+    flex: 1;
+    padding: 0 8px;
+  }
+  .admin-actions .btn {
+    flex: 1;
+  }
+}

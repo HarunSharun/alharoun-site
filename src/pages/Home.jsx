@@ -1,3 +1,4 @@
+import { useEffect, useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { whatsappLink, CONTACT, telLink } from '../config.js'
 import HeroShowcase from '../components/HeroShowcase.jsx'
@@ -94,11 +95,71 @@ function SectionHead({ eyebrow, title, id, children }) {
   )
 }
 
+// Photos that slide behind the text bands. Photos live in /public/cars/ (run `npm run images`
+// after adding new ones). `focus` is the part of the photo kept in view (left% top%).
+const BAND_PHOTOS = [
+  { src: '/cars/band-1.jpg', focus: '40% 52%' },
+  { src: '/cars/band-2.jpg', focus: '50% 66%' },
+  { src: '/cars/band-3.jpg', focus: '55% 22%' },
+  { src: '/cars/band-4.jpg', focus: '50% 55%' },
+  { src: '/cars/band-5.jpg', focus: '55% 62%' },
+]
+const BAND_SECONDS = 6 // how long each photo stays before sliding to the next
+
+// Slides through the photos, one after another, looping. Pauses when the band is off-screen
+// or the tab is hidden.
+function BandSlides({ photos, start = 0 }) {
+  const [{ index, prev }, setSlide] = useState({ index: start % photos.length, prev: null })
+  const ref = useRef(null)
+
+  useEffect(() => {
+    const el = ref.current
+    let visible = false
+    let timer = null
+    const stop = () => {
+      clearInterval(timer)
+      timer = null
+    }
+    const run = () => {
+      if (timer || !visible || document.hidden) return
+      timer = setInterval(() => {
+        setSlide(({ index: i }) => ({ index: (i + 1) % photos.length, prev: i }))
+      }, BAND_SECONDS * 1000)
+    }
+    const io = new IntersectionObserver(([entry]) => {
+      visible = entry.isIntersecting
+      if (visible) run()
+      else stop()
+    })
+    io.observe(el)
+    const onVis = () => (document.hidden ? stop() : run())
+    document.addEventListener('visibilitychange', onVis)
+    return () => {
+      stop()
+      io.disconnect()
+      document.removeEventListener('visibilitychange', onVis)
+    }
+  }, [photos.length])
+
+  return (
+    <div className="band-slides" ref={ref} aria-hidden="true">
+      {photos.map((p, i) => (
+        <div
+          key={p.src}
+          className={`band-slide${i === index ? ' is-current' : ''}${i === prev ? ' is-prev' : ''}`}
+        >
+          <Picture className="band-img" src={p.src} alt="" style={{ objectPosition: p.focus }} />
+        </div>
+      ))}
+    </div>
+  )
+}
+
 // Full-width photo band between content blocks.
-function ImageBand({ src, eyebrow, line, children }) {
+function ImageBand({ photos, start, eyebrow, line, children }) {
   return (
     <section className="band">
-      <Picture className="band-img" src={src} alt="" />
+      <BandSlides photos={photos} start={start} />
       <div className="band-shade" aria-hidden="true" />
       <Reveal className="container band-text">
         <p className="eyebrow">{eyebrow}</p>
@@ -177,7 +238,7 @@ export default function Home() {
       </section>
 
       <ImageBand
-        src="/cars/g63-white.jpg"
+        photos={BAND_PHOTOS}
         eyebrow="Sourced for Abuja"
         line="Every car checked, cleared and delivered, ready for the road."
       />
@@ -248,7 +309,8 @@ export default function Home() {
       </section>
 
       <ImageBand
-        src="/cars/gle-coupe-white.jpg"
+        photos={BAND_PHOTOS}
+        start={2}
         eyebrow="Your next Mercedes"
         line="Tell us what you want. We'll find it, check it and bring it home."
       >
