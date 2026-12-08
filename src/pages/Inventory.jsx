@@ -2,15 +2,17 @@ import { useSearchParams } from 'react-router-dom'
 import { CARS, CATEGORIES } from '../data/cars.js'
 import { whatsappLink } from '../config.js'
 import Picture from '../components/Picture.jsx'
+import { useAdminCars } from '../lib/cars.js'
 
-const naira = (n) => '₦' + n.toLocaleString('en-NG')
+const naira = (n) => (n == null ? 'Price on request' : '₦' + n.toLocaleString('en-NG'))
 // 'Mercedes-AMG G 63' -> 'mercedesamgg63', so 'G63', 'g 63' and 'G 63' all match.
 const squash = (text) => text.toLowerCase().replace(/[^a-z0-9]/g, '')
 const km =(n) => (n == null ? 'Mileage on request' : n.toLocaleString('en-NG') + ' km')
 
 function CarCard({ car }) {
-  const name = `${car.year} ${car.model}`
+  const name = [car.year, car.model].filter(Boolean).join(' ')
   const sold = car.status === 'sold'
+  const reserved = car.status === 'reserved'
   const photos = car.photos ?? []
 
   return (
@@ -32,13 +34,14 @@ function CarCard({ car }) {
           </div>
         )}
         {sold && <span className="inv-badge">Sold</span>}
+        {reserved && <span className="inv-badge">Reserved</span>}
         {photos.length > 1 && <span className="inv-count">{photos.length} photos · swipe</span>}
       </div>
 
       <div className="card-body">
         <strong>{car.model}</strong>
         <p className="muted inv-meta">
-          {car.year} · {km(car.mileage)}
+          {car.year ? `${car.year} · ` : ''}{km(car.mileage)}
         </p>
         <p className="price">{naira(car.price)}</p>
         {car.description && <p>{car.description}</p>}
@@ -72,10 +75,13 @@ export default function Inventory() {
   // Optional model filter from the home page showcase (?model=G 63).
   const modelFilter = (params.get('model') ?? '').trim()
   const matchesModel = (c) => !modelFilter || squash(c.model).includes(squash(modelFilter))
-  // Available cars first, sold ones after.
-  const cars = CARS.filter((c) => c.category === activeId && matchesModel(c)).sort(
-    (a, b) => (a.status === 'sold') - (b.status === 'sold')
-  )
+  // Cars added on the admin page, plus any written into src/data/cars.js.
+  const { cars: adminCars, loading } = useAdminCars()
+  // Available cars first, then reserved, then sold.
+  const order = { reserved: 1, sold: 2 }
+  const cars = [...adminCars, ...CARS]
+    .filter((c) => c.category === activeId && matchesModel(c))
+    .sort((a, b) => (order[a.status] ?? 0) - (order[b.status] ?? 0))
 
   return (
     <main className="page">
@@ -110,7 +116,9 @@ export default function Inventory() {
           </p>
         )}
 
-        {cars.length > 0 ? (
+        {loading && cars.length === 0 ? (
+          <p className="muted">Loading cars…</p>
+        ) : cars.length > 0 ? (
           <div className="card-grid">
             {cars.map((car) => (
               <CarCard key={car.id} car={car} />

@@ -4,7 +4,10 @@ import { useState } from 'react'
 // and quietly falls back to the original .jpg/.png if it doesn't.
 export default function Picture({ src, alt, className, eager = false, ...rest }) {
   const [noWebp, setNoWebp] = useState(false)
-  const webp = /\.(jpe?g|png)$/i.test(src) ? src.replace(/\.(jpe?g|png)$/i, '.webp') : null
+  // Only the site's own photos (/cars/…) have .webp copies; photos from elsewhere
+  // (e.g. uploaded on the admin page) are used as they are.
+  const local = src.startsWith('/') && !src.startsWith('//')
+  const webp = local && /\.(jpe?g|png)$/i.test(src) ? src.replace(/\.(jpe?g|png)$/i, '.webp') : null
   const useWebp = webp && !noWebp
 
   const img = (
