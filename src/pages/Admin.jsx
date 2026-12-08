@@ -84,7 +84,14 @@ async function shrinkPhoto(file) {
   )
 }
 
-const newPhotoPath = () => `${Date.now()}-${crypto.randomUUID()}.jpg`
+// A unique id. crypto.randomUUID only exists on secure pages (https or localhost), so phones
+// opening the site by its local network address (http://192.168…) get a fallback instead.
+function uniqueId() {
+  if (typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function') return crypto.randomUUID()
+  return `${Date.now().toString(36)}-${Math.random().toString(36).slice(2)}${Math.random().toString(36).slice(2)}`
+}
+
+const newPhotoPath = () => `${Date.now()}-${uniqueId()}.jpg`
 
 async function uploadPhoto(blob) {
   const path = newPhotoPath()
