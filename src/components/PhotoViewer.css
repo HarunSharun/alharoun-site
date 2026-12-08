@@ -1,0 +1,117 @@
+/* Full-screen photo viewer (PhotoViewer.jsx). Always dark, with the site's gold, in both themes. */
+.pv {
+  --gold: #c9a24b;
+  --gold-hi: #d9b865;
+  --on-gold: #000;
+  position: fixed;
+  inset: 0;
+  z-index: 1000; /* above the site header and everything else */
+  background: rgba(0, 0, 0, 0.94);
+  color: #fff;
+  overscroll-behavior: contain;
+  touch-action: pan-y pinch-zoom; /* sideways swipes are handled by the viewer */
+  animation: pv-in 0.2s var(--ease);
+}
+
+/* The photo, as large as it fits without cropping. Taps on the dark area around it close the viewer. */
+.pv-stage {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 64px 16px;
+}
+.pv-img {
+  display: block;
+  max-width: 100%;
+  max-height: 100%;
+  object-fit: contain;
+  user-select: none;
+  -webkit-user-drag: none;
+  animation: pv-in 0.25s var(--ease);
+}
+
+.pv-counter {
+  position: absolute;
+  top: max(var(--s-4), env(safe-area-inset-top));
+  left: 50%;
+  transform: translateX(-50%);
+  margin: 0;
+  padding: var(--s-1, 4px) var(--s-3);
+  border: 1px solid var(--gold);
+  border-radius: 999px;
+  background: rgba(0, 0, 0, 0.55);
+  color: var(--gold-hi);
+  font-size: var(--fs-caption);
+  letter-spacing: 0.08em;
+  font-variant-numeric: tabular-nums;
+  pointer-events: none;
+}
+
+.pv-btn {
+  position: absolute;
+  display: grid;
+  place-items: center;
+  width: 48px;
+  height: 48px;
+  padding: 0;
+  border: 1px solid rgba(201, 162, 75, 0.6);
+  border-radius: 50%;
+  background: rgba(0, 0, 0, 0.55);
+  color: var(--gold);
+  cursor: pointer;
+  transition: background 0.2s var(--ease), color 0.2s var(--ease), border-color 0.2s var(--ease);
+}
+.pv-btn:hover {
+  background: var(--gold);
+  border-color: var(--gold);
+  color: var(--on-gold);
+}
+.pv-btn:focus-visible {
+  outline: 2px solid var(--gold-hi);
+  outline-offset: 3px;
+}
+
+.pv-close {
+  top: max(var(--s-3), env(safe-area-inset-top));
+  right: max(var(--s-3), env(safe-area-inset-right));
+}
+
+.pv-arrow {
+  top: 50%;
+  transform: translateY(-50%);
+}
+.pv-prev {
+  left: max(var(--s-4), env(safe-area-inset-left));
+}
+.pv-next {
+  right: max(var(--s-4), env(safe-area-inset-right));
+}
+
+/* Phones and tablets: swipe instead of arrow buttons. */
+@media (hover: none) and (pointer: coarse) {
+  .pv-arrow {
+    display: none;
+  }
+}
+
+/* Laptops: leave room at the sides for the arrows. */
+@media (hover: hover) and (min-width: 700px) {
+  .pv-stage {
+    padding: 72px 88px;
+  }
+}
+
+@keyframes pv-in {
+  from {
+    opacity: 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .pv,
+  .pv-img {
+    animation: none;
+  }
+}

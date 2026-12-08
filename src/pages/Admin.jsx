@@ -56,7 +56,31 @@ async function decode(file) {
   }
 }
 
-// Shrinks a photo to at most MAX_WIDTH wide and saves it as a JPG at about 80% quality.
+// Writes "Al Haroun" in the bottom right corner: white, soft shadow, slightly see-through,
+// text height about 4% of the photo's width.
+async function drawWatermark(ctx, width, height) {
+  const size = Math.max(12, Math.round(width * 0.04))
+  const font = `600 ${size}px "Cormorant Garamond", Georgia, serif`
+  try {
+    await document.fonts?.load(font, 'Al Haroun') // use the site's font if it can be loaded
+  } catch {
+    // Falls back to Georgia / serif.
+  }
+  const margin = Math.round(size * 0.6)
+  ctx.save()
+  ctx.font = font
+  ctx.textAlign = 'right'
+  ctx.textBaseline = 'bottom'
+  ctx.globalAlpha = 0.7
+  ctx.fillStyle = '#fff'
+  ctx.shadowColor = 'rgba(0, 0, 0, 0.5)'
+  ctx.shadowBlur = Math.round(size * 0.3)
+  ctx.shadowOffsetY = Math.max(1, Math.round(size * 0.04))
+  ctx.fillText('Al Haroun', width - margin, height - margin)
+  ctx.restore()
+}
+
+// Shrinks a photo to at most MAX_WIDTH wide, adds the watermark and saves it as a JPG at about 80% quality.
 async function shrinkPhoto(file) {
   let image
   try {
@@ -75,6 +99,7 @@ async function shrinkPhoto(file) {
   ctx.fillRect(0, 0, width, height)
   ctx.drawImage(image, 0, 0, width, height)
   image.close?.()
+  await drawWatermark(ctx, width, height)
   return new Promise((resolve, reject) =>
     canvas.toBlob(
       (blob) => (blob ? resolve(blob) : reject(new Error(`"${file.name}" could not be converted.`))),

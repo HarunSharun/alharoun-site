@@ -1,8 +1,10 @@
+import { useCallback, useState } from 'react'
 import { useSearchParams } from 'react-router-dom'
 import { CARS, CATEGORIES } from '../data/cars.js'
 import { whatsappLink } from '../config.js'
 import Picture from '../components/Picture.jsx'
 import { useAdminCars } from '../lib/cars.js'
+import PhotoViewer from '../components/PhotoViewer.jsx'
 
 const naira = (n) => (n == null ? 'Price on request' : '₦' + n.toLocaleString('en-NG'))
 // 'Mercedes-AMG G 63' -> 'mercedesamgg63', so 'G63', 'g 63' and 'G 63' all match.
@@ -31,14 +33,35 @@ function CarCard({ car }) {
   const sold = car.status === 'sold'
   const reserved = car.status === 'reserved'
   const photos = car.photos ?? []
+  // Index of the photo open full screen, or null when the viewer is closed.
+  const [viewing, setViewing] = useState(null)
+  const closeViewer = useCallback(() => setViewing(null), [])
+
+  // Tapping a photo opens it full screen. Enter or Space opens the one in view.
+  const openTapped = (e) => {
+    const i = e.target.closest('[data-index]')?.dataset.index
+    if (i != null) setViewing(Number(i))
+  }
+  const openWithKeys = (e) => {
+    if (e.key !== 'Enter' && e.key !== ' ') return
+    e.preventDefault()
+    const strip = e.currentTarget
+    setViewing(Math.round(strip.scrollLeft / (strip.clientWidth || 1)))
+  }
 
   return (
     <article className={`card card-media car-card inv-card ${sold ? 'is-sold' : ''}`}>
       <div className="inv-photos">
         {photos.length > 0 ? (
-          <div className="inv-strip" tabIndex={0} aria-label={`Photos of the ${name}`}>
+          <div
+            className="inv-strip"
+            tabIndex={0}
+            aria-label={`Photos of the ${name}. Press Enter to view full screen.`}
+            onClick={openTapped}
+            onKeyDown={openWithKeys}
+          >
             {photos.map((src, i) => (
-              <Picture key={src} src={src} alt={`${name}, photo ${i + 1} of ${photos.length}`} />
+              <Picture key={src} src={src} alt={`${name}, photo ${i + 1} of ${photos.length}`} data-index={i} />
             ))}
           </div>
         ) : (
@@ -50,6 +73,7 @@ function CarCard({ car }) {
         {reserved && <span className="inv-badge">Reserved</span>}
         {photos.length > 1 && <span className="inv-count">{photos.length} photos</span>}
       </div>
+      {viewing != null && <PhotoViewer photos={photos} start={viewing} name={name} onClose={closeViewer} />}
 
       <div className="inv-body">
         <h3 className="inv-name">{car.model}</h3>

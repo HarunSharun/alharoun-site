@@ -1246,6 +1246,7 @@ h3 {
   object-fit: cover;
   scroll-snap-align: start;
   transition: transform 0.9s var(--ease);
+  cursor: zoom-in; /* tap to open full screen */
 }
 .inv-badge,
 .inv-count {
