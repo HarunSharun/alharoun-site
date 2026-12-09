@@ -28,7 +28,8 @@ function SearchIcon(props) {
   )
 }
 
-function CarCard({ car }) {
+// Also used for the Featured cars on the home page.
+export function CarCard({ car }) {
   const name = [car.year, car.model].filter(Boolean).join(' ')
   const sold = car.status === 'sold'
   const reserved = car.status === 'reserved'

@@ -24,6 +24,7 @@ function toCar(row) {
     conditionNotes: row.condition ?? '',
     photos: Array.isArray(row.photos) ? row.photos.filter(Boolean) : [],
     status: row.status ?? 'available',
+    featured: !!row.featured,
   }
 }
 

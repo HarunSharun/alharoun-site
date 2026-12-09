@@ -5,6 +5,8 @@ import HeroShowcase from '../components/HeroShowcase.jsx'
 import Picture from '../components/Picture.jsx'
 import Reveal from '../components/Reveal.jsx'
 import { CheckIcon } from '../components/Icons.jsx'
+import { CarCard } from './Inventory.jsx'
+import { useAdminCars } from '../lib/cars.js'
 
 // ---- Content you can edit ---------------------------------------------------
 
@@ -44,13 +46,9 @@ const PROOF = [
   { label: 'VIN check', text: 'Full history report before you pay.', img: '' },
 ]
 
-// Featured cars for sale. Photos live in /public/cars/ (run `npm run images` after adding new ones).
-// PRICES ARE STILL PLACEHOLDERS: set the real ones before going live.
-const FEATURED = [
-  { name: 'Mercedes-AMG G 63', priceFrom: 250000000, img: '/cars/g63-white.jpg' },
-  { name: '2020 Mercedes-AMG GLE 53', priceFrom: 120000000, img: '/cars/gle-coupe-white.jpg' },
-  { name: '2023 Mercedes-Benz C 300', priceFrom: 60000000, img: '/cars/c-class-white.jpg' },
-]
+// Featured cars come from the Supabase cars table (added on the admin page): up to this many
+// available cars, the ones ticked Featured first, then the newest.
+const FEATURED_COUNT = 4
 
 const FAQS = [
   {
@@ -72,8 +70,6 @@ const FAQS = [
 ]
 
 // -----------------------------------------------------------------------------
-
-const naira = (n) => '₦' + n.toLocaleString('en-NG')
 
 // Shows the photo if there is one, otherwise a labelled placeholder box.
 function Photo({ src, label }) {
@@ -97,12 +93,17 @@ function SectionHead({ eyebrow, title, id, children }) {
 
 // Photos that slide behind the text bands. Photos live in /public/cars/ (run `npm run images`
 // after adding new ones). `focus` is the part of the photo kept in view (left% top%).
+// `phoneZoom` (optional) enlarges the photo on phones, keeping its bottom edge in place, to lift a
+// car that sits low in a tall photo up to the middle of the screen. For a car whose centre is at
+// c (0 to 1) down the photo, use 0.5 / (1 - c).
 const BAND_PHOTOS = [
+  { src: '/cars/band-6.jpg', focus: '50% 42%' },
   { src: '/cars/band-1.jpg', focus: '40% 52%' },
-  { src: '/cars/band-2.jpg', focus: '50% 66%' },
+  { src: '/cars/band-2.jpg', focus: '10% 73%', phoneZoom: 1.45 },
   { src: '/cars/band-3.jpg', focus: '55% 22%' },
-  { src: '/cars/band-4.jpg', focus: '50% 55%' },
+  { src: '/cars/band-4.jpg', focus: '50% 65%', phoneZoom: 1.25 },
   { src: '/cars/band-5.jpg', focus: '55% 62%' },
+  { src: '/cars/band-6.jpg', focus: '50% 42%' },
 ]
 const BAND_SECONDS = 6 // how long each photo stays before sliding to the next
 
@@ -145,10 +146,15 @@ function BandSlides({ photos, start = 0 }) {
     <div className="band-slides" ref={ref} aria-hidden="true">
       {photos.map((p, i) => (
         <div
-          key={p.src}
+          key={i} // by position: the same photo can appear twice
           className={`band-slide${i === index ? ' is-current' : ''}${i === prev ? ' is-prev' : ''}`}
         >
-          <Picture className="band-img" src={p.src} alt="" style={{ objectPosition: p.focus }} />
+          <Picture
+            className="band-img"
+            src={p.src}
+            alt=""
+            style={{ objectPosition: p.focus, '--phone-zoom': p.phoneZoom }}
+          />
         </div>
       ))}
     </div>
@@ -171,6 +177,14 @@ function ImageBand({ photos, start, eyebrow, line, children }) {
 }
 
 export default function Home() {
+  // Available cars only (never sold or reserved). They arrive newest first, and the sort keeps
+  // that order within the Featured and not-Featured groups.
+  const { cars } = useAdminCars()
+  const featured = cars
+    .filter((c) => c.status === 'available')
+    .sort((a, b) => Number(b.featured) - Number(a.featured))
+    .slice(0, FEATURED_COUNT)
+
   return (
     <main>
       {/* Hero */}
@@ -275,42 +289,26 @@ export default function Home() {
         </div>
       </section>
 
-      {/* Featured cars */}
-      <section className="section" aria-labelledby="featured-title">
-        <div className="container">
-          <SectionHead eyebrow="Featured" title="Cars we can source now" id="featured-title" />
-          <div className="card-grid featured">
-            {FEATURED.map((car, i) => (
-              <Reveal key={car.name} className="card card-media car-card" delay={i * 100}>
-                <div className="media-frame">
-                  <Photo src={car.img} label={car.name} />
-                </div>
-                <div className="card-body">
-                  <h3>{car.name}</h3>
-                  <p className="price">
-                    <span className="caption">From</span> {naira(car.priceFrom)}
-                  </p>
-                  <a
-                    className="btn btn-ghost btn-block"
-                    href={whatsappLink(`Hi Al Haroun, I'm interested in the ${car.name}.`)}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                  >
-                    Ask on WhatsApp
-                  </a>
-                </div>
-              </Reveal>
-            ))}
+      {/* Featured cars (hidden when there are no available cars) */}
+      {featured.length > 0 && (
+        <section className="section" aria-labelledby="featured-title">
+          <div className="container">
+            <SectionHead eyebrow="Featured" title="Cars we can source now" id="featured-title" />
+            <div className="inv-grid">
+              {featured.map((car) => (
+                <CarCard key={car.id} car={car} />
+              ))}
+            </div>
+            <div className="section-cta">
+              <Link to="/inventory" className="btn">Browse Cars</Link>
+            </div>
           </div>
-          <div className="section-cta">
-            <Link to="/inventory" className="btn">Browse Cars</Link>
-          </div>
-        </div>
-      </section>
+        </section>
+      )}
 
       <ImageBand
         photos={BAND_PHOTOS}
-        start={2}
+        start={3} // still opens on band-3, as before band-6 was added
         eyebrow="Your next Mercedes"
         line="Tell us what you want. We'll find it, check it and bring it home."
       >
