@@ -41,7 +41,8 @@ function usePageSetup() {
 
   // Title + description.
   useEffect(() => {
-    const meta = META[pathname] ?? META['/']
+    // A car's own link (/cars/AH-0123) is part of Browse Cars.
+    const meta = META[pathname] ?? (pathname.startsWith('/cars/') ? META['/inventory'] : META['/'])
     document.title = meta.title
     document.querySelector('meta[name="description"]')?.setAttribute('content', meta.description)
   }, [pathname])
@@ -72,6 +73,7 @@ export default function App() {
           <Route path="/build" element={<Builder />} />
           <Route path="/guess" element={<Guess />} />
           <Route path="/inventory" element={<Inventory />} />
+          <Route path="/cars/:ref" element={<Inventory />} />
           <Route
             path="/admin"
             element={

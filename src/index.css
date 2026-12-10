@@ -1423,12 +1423,74 @@ h3 {
   -webkit-box-orient: vertical;
   overflow: hidden;
 }
+/* The car's reference code (AH-0123), under the year and mileage. */
+.inv-ref {
+  margin: 0;
+  color: var(--faint);
+  font-size: 0.6875rem;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  font-variant-numeric: tabular-nums;
+}
+/* Tapping a card (not its photos) opens the car's full details. The name is a button too, so
+   keyboard users can open them; it looks the same as before. */
+.inv-card .inv-body {
+  cursor: pointer;
+}
+.inv-name-btn {
+  display: inline;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  letter-spacing: inherit;
+  text-align: inherit;
+  cursor: pointer;
+}
+.inv-name-btn:focus-visible {
+  outline: 2px solid var(--gold);
+  outline-offset: 2px;
+}
+/* A cut-off description is a button: tap to show the full text, tap again to shorten it. */
+.inv-desc-toggle {
+  width: 100%;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  font-family: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.inv-desc-toggle:hover,
+.inv-desc-toggle.is-open {
+  color: var(--text);
+}
+/* While one description is open, the other cards keep their own height instead of stretching. */
+.inv-grid:has(.inv-desc-toggle.is-open) .inv-card {
+  align-self: start;
+}
+.inv-desc-toggle.is-open {
+  display: block;
+  -webkit-line-clamp: unset;
+  overflow: visible;
+}
 .inv-body .inv-btn {
   margin-top: auto;
   min-height: 40px;
   padding: 0 12px;
 }
 @media (max-width: 600px) {
+  /* "Check availability" is too long for one line on the narrow phone cards: let it wrap. */
+  .inv-body .inv-btn {
+    white-space: normal;
+    text-align: center;
+    line-height: 1.25;
+    letter-spacing: 0.1em;
+    padding: 6px 8px;
+  }
   .inv-grid {
     grid-template-columns: repeat(2, minmax(0, 1fr));
     gap: var(--s-3);

@@ -1,0 +1,173 @@
+/* Full-screen car details (CarDetail.jsx). Uses the site's theme colours, so it follows the
+   day and night theme. Sits above the header; the photo viewer (z-index 1000) opens above it. */
+.cd {
+  position: fixed;
+  inset: 0;
+  z-index: 900;
+  display: flex;
+  flex-direction: column;
+  background: var(--bg);
+  color: var(--text);
+  overscroll-behavior: contain;
+  animation: cd-in 0.25s var(--ease);
+}
+
+.cd-bar {
+  flex: none;
+  display: flex;
+  justify-content: flex-end;
+  padding: max(var(--s-3), env(safe-area-inset-top)) max(var(--s-3), env(safe-area-inset-right)) var(--s-3);
+  border-bottom: 1px solid var(--line);
+  background: var(--bg);
+}
+.cd-close {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  border: 1px solid var(--gold-line);
+  border-radius: 50%;
+  background: transparent;
+  color: var(--gold);
+  cursor: pointer;
+  transition: background 0.2s var(--ease), color 0.2s var(--ease), border-color 0.2s var(--ease);
+}
+.cd-close:hover {
+  background: var(--gold);
+  border-color: var(--gold);
+  color: var(--on-gold);
+}
+.cd-close:focus-visible {
+  outline: 2px solid var(--gold);
+  outline-offset: 3px;
+}
+
+.cd-scroll {
+  flex: 1;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  -webkit-overflow-scrolling: touch;
+}
+.cd-inner {
+  max-width: 720px;
+  margin: 0 auto;
+  padding-bottom: max(var(--s-6, 32px), env(safe-area-inset-bottom));
+}
+
+/* Photos: swipe through them; tap one to open the full-screen photo viewer. */
+.cd-photos {
+  position: relative;
+  background: var(--media-bg);
+}
+.cd-strip {
+  display: flex;
+  overflow-x: auto;
+  scroll-snap-type: x mandatory;
+  scrollbar-width: none;
+  height: min(70vh, 133vw); /* tall enough for portrait photos, never taller than the screen */
+}
+.cd-strip::-webkit-scrollbar {
+  display: none;
+}
+.cd-strip:focus-visible {
+  outline: 2px solid var(--gold);
+  outline-offset: -2px;
+}
+.cd-strip img {
+  flex: 0 0 100%;
+  width: 100%;
+  height: 100%;
+  object-fit: contain; /* the whole photo, never cropped or stretched */
+  scroll-snap-align: start;
+  cursor: zoom-in;
+}
+.cd-count,
+.cd-badge {
+  position: absolute;
+  padding: 2px 10px;
+  border-radius: 999px;
+  font-size: var(--fs-caption);
+  letter-spacing: 0.06em;
+  pointer-events: none;
+}
+.cd-count {
+  right: var(--s-3);
+  bottom: var(--s-3);
+  background: rgba(0, 0, 0, 0.6);
+  color: #fff;
+  font-variant-numeric: tabular-nums;
+}
+.cd-badge {
+  top: var(--s-3);
+  left: var(--s-3);
+  background: var(--gold);
+  color: var(--on-gold);
+  text-transform: uppercase;
+  letter-spacing: 0.12em;
+}
+.cd-badge-inline {
+  position: static;
+  align-self: flex-start;
+}
+
+.cd-body {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--s-3);
+  padding: var(--s-5, 24px) var(--s-4);
+}
+.cd-name {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: clamp(1.75rem, 1.3rem + 2vw, 2.5rem);
+  line-height: 1.1;
+}
+.cd-meta {
+  margin: 0;
+  color: var(--muted);
+}
+.cd-ref {
+  margin: 0;
+  color: var(--muted);
+  font-size: var(--fs-caption);
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  font-variant-numeric: tabular-nums;
+}
+.cd-price {
+  margin: 0;
+  color: var(--gold);
+  font-family: var(--font-display);
+  font-size: 1.6rem;
+}
+.cd-tag {
+  padding: 2px 8px;
+  border: 1px solid var(--line-strong);
+  font-size: var(--fs-caption);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+.cd-desc {
+  margin: 0;
+  color: var(--text-soft);
+  line-height: 1.6;
+  white-space: pre-line; /* keep the line breaks typed on the admin page */
+}
+.cd-btn {
+  align-self: stretch;
+  margin-top: var(--s-3);
+}
+
+@keyframes cd-in {
+  from {
+    opacity: 0;
+    transform: translateY(12px);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .cd {
+    animation: none;
+  }
+}

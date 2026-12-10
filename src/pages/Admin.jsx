@@ -496,12 +496,36 @@ function CarForm({ car, onSaved, onCancel }) {
 
 // ---- List of cars -------------------------------------------------------------------------------
 
+// Search: by reference code (AH-0123, ah0123 or just 0123) or by car name.
+const squashText = (s) => String(s ?? '').toLowerCase().replace(/[^a-z0-9]/g, '')
+
 function CarList({ cars, loading, error, onReload, onEdit, onChanged, onDeleted }) {
+  const [query, setQuery] = useState('')
+  const q = squashText(query)
+  const shown = q ? cars.filter((c) => squashText(c.ref).includes(q) || squashText(c.name).includes(q)) : cars
+
   return (
     <section className="admin-list" aria-labelledby="admin-list-title">
       <h2 className="admin-subtitle" id="admin-list-title">
         All cars {!loading && !error && <span className="muted">({cars.length})</span>}
       </h2>
+      {!loading && !error && cars.length > 0 && (
+        <label className="admin-field admin-search">
+          <span>Search by reference code or name</span>
+          <input
+            type="search"
+            value={query}
+            onChange={(e) => setQuery(e.target.value)}
+            placeholder="e.g. AH-0123"
+            enterKeyHint="search"
+          />
+        </label>
+      )}
+      {q && !loading && !error && (
+        <p className="muted admin-search-note" role="status">
+          {shown.length === 0 ? `No car matches “${query}”.` : `${shown.length} of ${cars.length} cars match “${query}”.`}
+        </p>
+      )}
       {loading && <p className="admin-status">Loading cars…</p>}
       {!loading && error && (
         <div className="admin-error" role="alert">
@@ -513,7 +537,7 @@ function CarList({ cars, loading, error, onReload, onEdit, onChanged, onDeleted 
       )}
       {!loading && !error && cars.length === 0 && <p className="muted">No cars yet. Add your first one above.</p>}
       <ul className="admin-cars">
-        {cars.map((car) => (
+        {shown.map((car) => (
           <CarRow key={car.id} car={car} onEdit={onEdit} onChanged={onChanged} onDeleted={onDeleted} />
         ))}
       </ul>
@@ -560,6 +584,7 @@ function CarRow({ car, onEdit, onChanged, onDeleted }) {
       <div className="admin-car-body">
         <div className="admin-car-top">
           <strong>{car.name}</strong>
+          {car.ref && <span className="admin-ref">{car.ref}</span>}
           <span className={`admin-badge is-${status}`}>{status}</span>
           {car.featured && <span className="admin-badge is-featured">Featured</span>}
         </div>

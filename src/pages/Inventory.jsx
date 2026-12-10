@@ -1,10 +1,11 @@
-import { useCallback, useState } from 'react'
-import { useSearchParams } from 'react-router-dom'
+import { useCallback, useLayoutEffect, useRef, useState } from 'react'
+import { useNavigate, useParams, useSearchParams } from 'react-router-dom'
 import { CARS, CATEGORIES } from '../data/cars.js'
 import { whatsappLink } from '../config.js'
 import Picture from '../components/Picture.jsx'
-import { useAdminCars } from '../lib/cars.js'
+import { availabilityMessage, findByRef, useAdminCars } from '../lib/cars.js'
 import PhotoViewer from '../components/PhotoViewer.jsx'
+import CarDetail from '../components/CarDetail.jsx'
 
 const naira = (n) => (n == null ? 'Price on request' : '₦' + n.toLocaleString('en-NG'))
 // 'Mercedes-AMG G 63' -> 'mercedesamgg63', so 'G63', 'g 63' and 'G 63' all match.
@@ -28,6 +29,38 @@ function SearchIcon(props) {
   )
 }
 
+// The car's description, cut to two lines. When the text is longer than that, tapping it shows
+// the full description, and tapping again shortens it.
+function Description({ text }) {
+  const ref = useRef(null)
+  const [open, setOpen] = useState(false)
+  const [cut, setCut] = useState(false) // true when the two-line version hides some text
+
+  useLayoutEffect(() => {
+    const el = ref.current
+    if (!el || open) return
+    const measure = () => setCut(el.scrollHeight > el.clientHeight + 1)
+    measure()
+    const ro = new ResizeObserver(measure)
+    ro.observe(el)
+    return () => ro.disconnect()
+  }, [open, text, cut])
+
+  if (!cut && !open) return <p ref={ref} className="inv-desc">{text}</p>
+  return (
+    <button
+      ref={ref}
+      type="button"
+      className={`inv-desc inv-desc-toggle${open ? ' is-open' : ''}`}
+      aria-expanded={open}
+      title={open ? 'Tap to show less' : 'Tap to read the full description'}
+      onClick={() => setOpen((o) => !o)}
+    >
+      {text}
+    </button>
+  )
+}
+
 // Also used for the Featured cars on the home page.
 export function CarCard({ car }) {
   const name = [car.year, car.model].filter(Boolean).join(' ')
@@ -37,6 +70,17 @@ export function CarCard({ car }) {
   // Index of the photo open full screen, or null when the viewer is closed.
   const [viewing, setViewing] = useState(null)
   const closeViewer = useCallback(() => setViewing(null), [])
+  // Whether the full-screen car details are open.
+  const [details, setDetails] = useState(false)
+  const closeDetails = useCallback(() => setDetails(false), [])
+
+  // Tapping the card opens the details, except on the photos (they open the photo viewer) and
+  // on its own buttons and links. Taps inside the viewers (drawn elsewhere on the page) are ignored.
+  const openDetails = (e) => {
+    if (!e.currentTarget.contains(e.target)) return
+    if (e.target.closest('.inv-photos, a, button')) return
+    setDetails(true)
+  }
 
   // Tapping a photo opens it full screen. Enter or Space opens the one in view.
   const openTapped = (e) => {
@@ -51,7 +95,7 @@ export function CarCard({ car }) {
   }
 
   return (
-    <article className={`card card-media car-card inv-card ${sold ? 'is-sold' : ''}`}>
+    <article className={`card card-media car-card inv-card ${sold ? 'is-sold' : ''}`} onClick={openDetails}>
       <div className="inv-photos">
         {photos.length > 0 ? (
           <div
@@ -77,24 +121,30 @@ export function CarCard({ car }) {
       {viewing != null && <PhotoViewer photos={photos} start={viewing} name={name} onClose={closeViewer} />}
 
       <div className="inv-body">
-        <h3 className="inv-name">{car.model}</h3>
+        <h3 className="inv-name">
+          <button type="button" className="inv-name-btn" aria-haspopup="dialog" onClick={() => setDetails(true)}>
+            {car.model}
+          </button>
+        </h3>
         <p className="inv-meta">{[car.year, km(car.mileage)].filter(Boolean).join(' · ')}</p>
+        {car.ref && <p className="inv-ref">Ref {car.ref}</p>}
         <p className="inv-price">{naira(car.price)}</p>
         {car.conditionNotes && <span className="inv-tag">{car.conditionNotes}</span>}
-        {car.description && <p className="inv-desc">{car.description}</p>}
+        {car.description && <Description text={car.description} />}
         <a
           className={`btn btn-sm btn-block inv-btn ${sold ? 'btn-ghost' : ''}`}
           href={whatsappLink(
             sold
               ? `Hi Al Haroun, I saw the ${name} is sold. Do you have a similar one?`
-              : `Hi Al Haroun, I'm interested in the ${name}.`
+              : availabilityMessage(car)
           )}
           target="_blank"
           rel="noopener noreferrer"
         >
-          {sold ? 'Ask for similar' : 'Enquire'}
+          {sold ? 'Ask for similar' : 'Check availability'}
         </a>
       </div>
+      {details && <CarDetail car={car} onClose={closeDetails} />}
     </article>
   )
 }
@@ -119,6 +169,13 @@ export default function Inventory() {
   const { cars: adminCars, loading } = useAdminCars()
   const found = [...adminCars, ...CARS].filter((c) => matchesModel(c) && matchesSearch(c, query))
   const countIn = (id) => found.filter((c) => c.category === id).length
+
+  // A car's own link (/cars/AH-0123) shows this page with that car's details open on top.
+  // Closing them (close button, Escape or Back) leaves the plain Browse Cars page.
+  const { ref } = useParams()
+  const navigate = useNavigate()
+  const linked = ref ? findByRef([...adminCars, ...CARS], ref) : null
+  const closeLinked = useCallback(() => navigate('/inventory', { replace: true }), [navigate])
   // Available cars first, then reserved, then sold.
   const order = { reserved: 1, sold: 2 }
   const cars = found
@@ -167,6 +224,11 @@ export default function Inventory() {
       </div>
 
       <section id="inv-panel" role="tabpanel" aria-labelledby={`tab-${activeId}`}>
+        {ref && !loading && !linked && (
+          <p className="inv-filter" role="status">
+            We couldn't find a car with the reference <strong>{ref}</strong>. It may have been sold and removed.
+          </p>
+        )}
         <p className="muted inv-blurb">{active.blurb}</p>
         {modelFilter && (
           <p className="inv-filter">
@@ -222,6 +284,7 @@ export default function Inventory() {
           </div>
         )}
       </section>
+      {linked && <CarDetail key={linked.id} car={linked} onClose={closeLinked} />}
     </main>
   )
 }

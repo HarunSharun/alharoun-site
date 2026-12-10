@@ -251,6 +251,21 @@
   color: var(--gold);
   font-weight: 600;
 }
+/* Reference code (AH-0123) next to the car name, and the search box above the list. */
+.admin-ref {
+  color: var(--gold);
+  font-size: 0.8rem;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  font-variant-numeric: tabular-nums;
+}
+.admin-search {
+  max-width: 420px;
+  margin-bottom: var(--s-4);
+}
+.admin-search-note {
+  margin: 0 0 var(--s-4);
+}
 .admin-badge {
   padding: 3px 8px;
   border: 1px solid var(--line-strong);
