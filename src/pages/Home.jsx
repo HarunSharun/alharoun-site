@@ -1,7 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { whatsappLink, CONTACT, telLink } from '../config.js'
-import HeroShowcase from '../components/HeroShowcase.jsx'
 import Picture from '../components/Picture.jsx'
 import Reveal from '../components/Reveal.jsx'
 import { CheckIcon } from '../components/Icons.jsx'
@@ -38,14 +37,6 @@ const PROMISES = [
   { title: 'Delivery in Abuja', text: 'We hand over the keys in Abuja, with every paper in order.' },
 ]
 
-// Trust proof. Put a file in /public/trust/ and set `img: '/trust/your-file.jpg'`.
-// While `img` is empty, a placeholder box is shown instead.
-const PROOF = [
-  { label: 'Real photos', text: 'Photos of cars we have delivered.', img: '' },
-  { label: 'Customs papers', text: 'Duty and clearing documents for every car.', img: '' },
-  { label: 'VIN check', text: 'Full history report before you pay.', img: '' },
-]
-
 // Featured cars come from the Supabase cars table (added on the admin page): up to this many
 // available cars, the ones ticked Featured first, then the newest.
 const FEATURED_COUNT = 4
@@ -70,16 +61,6 @@ const FAQS = [
 ]
 
 // -----------------------------------------------------------------------------
-
-// Shows the photo if there is one, otherwise a labelled placeholder box.
-function Photo({ src, label }) {
-  if (src) return <Picture className="photo" src={src} alt={label} />
-  return (
-    <div className="photo photo-placeholder" role="img" aria-label={`${label} (placeholder)`}>
-      <span>{label}</span>
-    </div>
-  )
-}
 
 function SectionHead({ eyebrow, title, id, children }) {
   return (
@@ -189,6 +170,14 @@ export default function Home() {
     <main>
       {/* Hero */}
       <section className="hero" aria-labelledby="hero-title">
+        {/* Background photo (the two AMGs on the road; same photo as /cars/band-1.jpg, compressed
+            copies in /public/hero/). Phones get the smaller file. A dark shade keeps the text readable. */}
+        <picture className="hero-bg" aria-hidden="true">
+          <source type="image/webp" media="(max-width: 700px)" srcSet="/hero/hero-bg-1200.webp" />
+          <source type="image/webp" srcSet="/hero/hero-bg-1600.webp" />
+          <img src="/hero/hero-bg-1600.jpg" alt="" decoding="async" fetchPriority="high" />
+        </picture>
+        <div className="hero-shade" aria-hidden="true" />
         <div className="hero-glow" aria-hidden="true" />
         <div className="container hero-inner">
           <div className="hero-text">
@@ -208,10 +197,6 @@ export default function Home() {
                 Chat on WhatsApp
               </a>
             </div>
-          </div>
-          <div className="hero-car">
-            {/* Rotating 3D cars. Edit the list in src/data/showcase.js */}
-            <HeroShowcase />
           </div>
         </div>
         <a href="#intro" className="scroll-cue" aria-label="Scroll to content">
@@ -321,26 +306,6 @@ export default function Home() {
           Chat on WhatsApp
         </a>
       </ImageBand>
-
-      {/* Trust / proof */}
-      <section className="section" aria-labelledby="trust-title">
-        <div className="container">
-          <SectionHead eyebrow="Proof, not promises" title="See the paperwork before you pay" id="trust-title" />
-          <div className="card-grid">
-            {PROOF.map((item, i) => (
-              <Reveal key={item.label} className="card card-media" delay={i * 100}>
-                <div className="media-frame">
-                  <Photo src={item.img} label={item.label} />
-                </div>
-                <div className="card-body">
-                  <h3>{item.label}</h3>
-                  <p className="muted">{item.text}</p>
-                </div>
-              </Reveal>
-            ))}
-          </div>
-        </div>
-      </section>
 
       {/* Game teaser */}
       <section className="section section-tight">
