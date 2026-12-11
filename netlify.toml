@@ -1,0 +1,7 @@
+# Netlify settings for the link-preview functions in netlify/. The build command and publish
+# folder stay as set in the Netlify dashboard.
+
+[functions]
+  # sharp (used to make the car preview pictures) has to be installed, not bundled.
+  external_node_modules = ["sharp"]
+  node_bundler = "esbuild"

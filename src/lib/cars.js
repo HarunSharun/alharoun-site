@@ -30,9 +30,13 @@ function toCar(row) {
   }
 }
 
-// Each car's own page, e.g. https://alharoun-site.vercel.app/cars/AH-0123
+// Each car's own page, e.g. https://<the site's address>/cars/AH-0123. Uses the address the site
+// is open on (like the Build and Guess share links), so on Netlify the link shows the car's
+// own preview picture, name, year and price when shared.
 export function carLink(ref) {
-  return ref ? `https://${SITE_ADDRESS}/cars/${encodeURIComponent(ref)}` : null
+  if (!ref) return null
+  const origin = typeof window !== 'undefined' ? window.location.origin : `https://${SITE_ADDRESS}`
+  return `${origin}/cars/${encodeURIComponent(ref)}`
 }
 
 // Finds a car by its reference code. Ignores capitals and the dash, so ah0123 finds AH-0123.
