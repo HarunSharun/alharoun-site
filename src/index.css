@@ -2980,6 +2980,53 @@ a.btn:hover::after {
   margin: var(--s-2) 0 var(--s-5);
   font-size: var(--fs-small);
 }
+/* "Car 1 of 2" above the question. */
+.guess-step {
+  margin: 0 0 var(--s-2);
+}
+/* Both of today's cars done: how each went. */
+.guess-summary {
+  display: grid;
+  gap: var(--s-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.guess-summary li {
+  display: flex;
+  align-items: baseline;
+  gap: var(--s-2);
+}
+.guess-summary-mark {
+  flex-shrink: 0;
+  width: 1.25em;
+  font-weight: 700;
+  text-align: center;
+}
+.guess-summary .is-correct .guess-summary-mark {
+  color: var(--gold);
+}
+.guess-summary .is-wrong .guess-summary-mark {
+  color: #c0634f;
+}
+/* Today's cars done: the last car's still picture instead of the 3D viewer. */
+.guess-done-pic {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  height: 100%;
+  background: var(--viewer-bg);
+}
+.guess-done-pic img {
+  display: block;
+  max-width: 100%;
+  max-height: 100%;
+  object-fit: contain;
+  /* The picture's own background is a flat copy of the viewer's: fade its edges so no box shows. */
+  -webkit-mask-image: radial-gradient(closest-side, #000 80%, transparent 100%);
+  mask-image: radial-gradient(closest-side, #000 80%, transparent 100%);
+}
 
 @media (max-width: 900px) {
   .guess-layout {
@@ -3226,6 +3273,17 @@ a.btn:hover::after {
     line-height: 1.2;
     color: #fff;
   }
+  /* "Car 1 of 2", small, above the question. */
+  .guess-topbar-step {
+    display: block;
+    margin-bottom: 2px;
+    font-family: var(--font-body, inherit);
+    font-size: 0.6875rem;
+    font-weight: 600;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    color: #e6c97c;
+  }
   .guess-topbar-streak {
     flex-shrink: 0;
     padding: 6px 12px;
@@ -3323,6 +3381,27 @@ a.btn:hover::after {
   .guess-result-actions .btn {
     min-height: 52px;
     text-shadow: none;
+  }
+  /* After the first car: just the "Next car" button, full width. */
+  .guess-result-actions.is-single {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  /* Today's cars done: the score, then how each car went. */
+  .guess-overlay .guess-result.is-done .guess-verdict {
+    color: #e6c97c;
+  }
+  .guess-overlay .guess-summary {
+    margin: var(--s-3) 0 var(--s-4);
+    color: rgba(255, 255, 255, 0.85);
+  }
+  .guess-overlay .guess-summary strong {
+    color: #fff;
+  }
+  .guess-overlay .guess-summary .is-correct .guess-summary-mark {
+    color: #e6c97c;
+  }
+  .guess-overlay .guess-summary .is-wrong .guess-summary-mark {
+    color: #f0a291;
   }
   .guess-next-btn {
     color: #fff;
