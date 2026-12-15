@@ -9,7 +9,7 @@ export function shareLink(message) {
 }
 // The website address printed on shared pictures (e.g. the Build page's "Share your build" image).
 // Change it here when the site moves to its own domain.
-export const SITE_ADDRESS = 'alharoun-site.vercel.app'
+export const SITE_ADDRESS = 'alharoun.netlify.app'
 
 // Contact details shown in the Contact section and footer.
 // Fill in the empty ones; the site shows a polite fallback until you do.

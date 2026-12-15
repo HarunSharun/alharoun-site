@@ -168,7 +168,7 @@ function NotConfigured() {
       <h1 className="admin-title">Not connected yet</h1>
       <p className="muted">
         The Supabase URL and key are missing. Copy <code>.env.example</code> to <code>.env</code>, fill in
-        both values, then restart the site (or add them in Vercel and redeploy).
+        both values, then restart the site (or add them in Netlify and redeploy).
       </p>
     </section>
   )
