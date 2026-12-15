@@ -1,4 +1,4 @@
-import { Component, Suspense, useCallback, useEffect, useMemo, useState } from 'react'
+import { Component, Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import * as THREE from 'three'
 import { Canvas, useThree } from '@react-three/fiber'
 import { OrbitControls, Center, ContactShadows, Environment, Lightformer } from '@react-three/drei'
@@ -82,8 +82,13 @@ const FOV = 30
 const CAR_DIR = new THREE.Vector3(6, 2.5, 7).normalize()
 // insetTop / insetBottom: on phones, pixels covered by the floating question bar and the answers; the
 // car is framed to fit the clear area between them, not the whole canvas.
+// After the first framing, a resize (on iPhones the address bar showing or hiding while the page
+// scrolls changes the viewer's height) keeps the car turned the way it is: the camera stays in its
+// current direction and only moves nearer or further, so the car keeps its size on screen. A zoom the
+// visitor chose (desktop) is kept in proportion.
 function FitCamera({ carBox, insetTop = 0, insetBottom = 0 }) {
   const { camera, size, controls } = useThree()
+  const fitted = useRef(null) // { box, distance } of the last framing
   useEffect(() => {
     if (!carBox) return
     const carSize = carBox.getSize(new THREE.Vector3())
@@ -95,7 +100,17 @@ function FitCamera({ carBox, insetTop = 0, insetBottom = 0 }) {
     const radius = Math.hypot(carSize.x, carSize.z) / 2 // the car turning seen from above
     const d = (radius * 1.08) / Math.sin(Math.min(halfH, halfV * 1.6))
     const targetY = carBox.min.y + carSize.y * 0.42
-    camera.position.copy(CAR_DIR).multiplyScalar(d).add(new THREE.Vector3(0, targetY, 0))
+    const target = new THREE.Vector3(0, targetY, 0)
+    const last = fitted.current
+    if (last && last.box === carBox) {
+      // Same car, new size: keep the direction (and any zoom), only re-fit the distance.
+      const offset = camera.position.clone().sub(last.target)
+      const distance = offset.length() * (d / last.distance)
+      camera.position.copy(target).addScaledVector(offset.normalize(), distance)
+    } else {
+      camera.position.copy(CAR_DIR).multiplyScalar(d).add(target)
+    }
+    fitted.current = { box: carBox, distance: d, target }
     camera.updateProjectionMatrix()
     if (controls) {
       controls.target.set(0, targetY, 0)

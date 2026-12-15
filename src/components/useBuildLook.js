@@ -7,6 +7,8 @@ import { CONTROLLED_NODES, mergedLook } from '../configurator.js'
 
 // The Builder's G-Wagon. Build page options only change this model.
 export const BUILD_MODEL_URL = MODEL.url
+// Every file of that same car (the original export too): build options apply to each.
+export const BUILD_MODEL_URLS = [MODEL.url, MODEL.originalUrl].filter(Boolean)
 
 // Object names as three.js stores them (it drops characters like '.', so 'Object_2108.001'
 // becomes 'Object_2108001'). Material names are kept exactly as in Blender.

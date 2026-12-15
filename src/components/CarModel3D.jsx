@@ -3,10 +3,10 @@ import ModelFallback from './ModelFallback.jsx'
 import { Component, Suspense, useCallback, useMemo, useEffect, useRef, useState } from 'react'
 import * as THREE from 'three'
 import { Canvas, useFrame, useThree } from '@react-three/fiber'
-import { OrbitControls, Center, ContactShadows, Environment, Lightformer, useEnvironment, useProgress } from '@react-three/drei'
+import { OrbitControls, Center, ContactShadows, Environment, Lightformer, useEnvironment, useProgress, useTexture } from '@react-three/drei'
 import { GroundedSkybox } from 'three/examples/jsm/objects/GroundedSkybox.js'
 import { Reflector } from 'three/examples/jsm/objects/Reflector.js'
-import useBuildLook, { BUILD_MODEL_URL as MODEL_URL } from './useBuildLook.js'
+import useBuildLook, { BUILD_MODEL_URL as MODEL_URL, BUILD_MODEL_URLS } from './useBuildLook.js'
 import LoadingPoster from './LoadingPoster.jsx'
 import ViewShift from './ViewShift.jsx'
 
@@ -21,7 +21,7 @@ const PLATFORM_Y = -0.9
 function Car({ url, fit, transparent, onReady, onGround, onGroundHeight, unitScale, shadowKey, onBounds, onProgress }) {
   const { scene } = useGLTFWithProgress(url, onProgress)
   // Paint, wheel and spoiler options only exist on the Builder's G-Wagon model.
-  const isBuildModel = url === MODEL_URL
+  const isBuildModel = BUILD_MODEL_URLS.includes(url)
   useBuildLook(scene, isBuildModel)
   // Visible world-space width at the orbit target; updates when the canvas resizes.
   const viewportWidth = useThree((s) => s.viewport.width)
@@ -95,17 +95,22 @@ useEffect(() => {
 // floor stays fixed in the world while the camera moves, so the car never slides over it.
 //   captureHeight  how high the HDRI's camera was above its ground, in metres (sets its scale)
 //   radius         how far the flat floor reaches before it curves up into the sky, in metres
+//   background     optional ordinary picture (JPG/WebP) of the same HDRI, already tone-mapped (see
+//                  scripts/make-hdri-assets.mjs): shown as the surroundings instead of the HDRI itself,
+//                  so a small HDRI can do the lighting while the visible photo stays sharp
 // Suspends while the file loads; onReady fires once it is in the scene.
-function HdriEnvironment({ file, groundY, captureHeight, radius, onReady }) {
+function HdriEnvironment({ file, background, groundY, captureHeight, radius, onReady }) {
   const texture = useEnvironment({ files: file })
   const scene = useThree((s) => s.scene)
   const invalidate = useThree((s) => s.invalidate)
   const skybox = useMemo(() => {
-    const sky = new GroundedSkybox(texture, captureHeight, radius)
+    const sky = new GroundedSkybox(background ?? texture, captureHeight, radius)
+    // The picture is already tone-mapped exactly like the HDRI would be, so draw it as it is.
+    if (background) sky.material.toneMapped = false
     sky.renderOrder = -1 // drawn first, behind everything
     sky.userData.isSkybox = true // hidden when taking the "Share your build" picture
     return sky
-  }, [texture, captureHeight, radius])
+  }, [texture, background, captureHeight, radius])
   useEffect(() => {
     const undo = setSceneEnvironment(scene, texture)
     invalidate()
@@ -121,6 +126,18 @@ function HdriEnvironment({ file, groundY, captureHeight, radius, onReady }) {
   }, [])
   // The skybox's centre is the HDRI camera position, captureHeight above its floor.
   return <primitive object={skybox} position-y={groundY + captureHeight} />
+}
+
+// The background picture for HdriEnvironment. Sampled like the HDRI was (no mipmaps, linear), so
+// the ground looks just as crisp as before.
+function BackgroundHdri(props) {
+  const background = useTexture(props.backgroundFile, (t) => {
+    t.colorSpace = THREE.SRGBColorSpace
+    t.generateMipmaps = false
+    t.minFilter = THREE.LinearFilter
+    t.magFilter = THREE.LinearFilter
+  })
+  return <HdriEnvironment {...props} background={background} />
 }
 
 // Lights and reflects the scene with this texture; returns the undo for effect cleanup.
@@ -257,8 +274,9 @@ class HdriBoundary extends Component {
 //                                              fits on any screen shape (capped 30-95 degrees tall)
 //   { auto: true } (or no view)               the default view: the whole car (a sphere of `radius`)
 //                                              from `direction`, framed for the canvas shape
-// It also re-frames when the canvas is resized (e.g. the phone sheet). Outside, grabbing the car
-// during a flight hands it to the visitor at once.
+// It also re-frames when the canvas is resized (e.g. the phone sheet), unless the visitor has turned or
+// zoomed the car since: then the camera stays where they left it until they pick a view or press
+// "Reset view". Outside, grabbing the car during a flight hands it to the visitor at once.
 const FLY_MS = 1000
 const BASE_FOV = 40
 const LOOK_POINT = 0.05 // inside: the orbit point sits just in front of the camera, so orbiting turns it
@@ -279,6 +297,11 @@ function CameraRig({ radius, direction, view, viewKey, bounds }) {
   const placed = useRef(false)
   const outsideLimits = useRef(null) // the controls' own limits, used for outside views
   const insideNow = useRef(false)
+  // The visitor has turned or zoomed the car since the camera was last placed. A resize then leaves
+  // the camera where they put it (on iPhones the address bar showing or hiding while the page scrolls
+  // resizes the window); only a new view, or "Reset view", moves it.
+  const userMoved = useRef(false)
+  const lastRequest = useRef(null) // the view / viewKey the camera was last sent to
 
   // Where the camera is looking: inside, extend the very close orbit point out to a real distance,
   // so a flight turns the view smoothly instead of swinging around a point at the camera.
@@ -323,6 +346,13 @@ function CameraRig({ radius, direction, view, viewKey, bounds }) {
 
   useEffect(() => {
     if (!controls) return
+    const request = { view, viewKey, radius, direction }
+    const prev = lastRequest.current
+    const resizeOnly =
+      prev && prev.view === view && prev.viewKey === viewKey && prev.radius === radius && prev.direction === direction
+    if (resizeOnly && userMoved.current) return
+    lastRequest.current = request
+    userMoved.current = false
     outsideLimits.current ??= {
       minDistance: controls.minDistance, maxDistance: controls.maxDistance, enableZoom: controls.enableZoom,
       minPolarAngle: controls.minPolarAngle, maxPolarAngle: controls.maxPolarAngle,
@@ -399,6 +429,7 @@ function CameraRig({ radius, direction, view, viewKey, bounds }) {
   useEffect(() => {
     if (!controls) return
     const stop = () => {
+      userMoved.current = true // a drag or zoom by the visitor (OrbitControls 'start')
       const f = flight.current
       if (!f || f.inside) return
       flight.current = null
@@ -531,6 +562,8 @@ function Bounce({ bounceKey, disabled, children }) {
 //   viewKey flies there again, e.g. for a "Reset view" button.
 // environmentFile: optional HDRI (.hdr) used for lighting, reflections and the surroundings instead
 //   of the built-in studio lights; a loading cover stays up until both the car and the HDRI are ready.
+// backgroundFile: optional sharp, already tone-mapped picture of the same HDRI shown as the
+//   surroundings, so environmentFile can be a small HDRI used only for lighting (see HdriEnvironment).
 // environmentGround: { captureHeight, radius } for the HDRI's ground, in the same units as the car
 //   (see HdriEnvironment).
 // unitScale: fixed model scale, e.g. metres per model unit for a real-world-size car.
@@ -610,7 +643,7 @@ function Snapshot({ captureRef, bounds, direction, radius }) {
   return null
 }
 
-export default function CarModel3D({ captureRef, insetBottom, poster, plain = false, fit, height, url = MODEL_URL, rotate = true, active = true, onReady, onError, cameraPosition = [6.5, 2.5, 8], frameRadius, view = null, viewKey = 0, environmentFile, environmentGround = { captureHeight: 1.7, radius: 40 }, unitScale, mirrors, lookKey, bounceKey = 0 }) {
+export default function CarModel3D({ captureRef, insetBottom, poster, plain = false, fit, height, url = MODEL_URL, rotate = true, active = true, onReady, onError, cameraPosition = [6.5, 2.5, 8], frameRadius, view = null, viewKey = 0, environmentFile, backgroundFile, environmentGround = { captureHeight: 1.7, radius: 40 }, unitScale, mirrors, lookKey, bounceKey = 0 }) {
   // The loading % is shared by every 3D file on the page, so hide ours once our own car is in.
   const [ready, setReady] = useState(false)
   const [environmentReady, setEnvironmentReady] = useState(false)
@@ -625,6 +658,7 @@ export default function CarModel3D({ captureRef, insetBottom, poster, plain = fa
     setCarProgress((p) => (p === pct ? p : pct))
   }, [])
   const hdri = !!environmentFile
+  const Hdri = backgroundFile ? BackgroundHdri : HdriEnvironment
   const handleReady = (scene) => {
     setReady(true)
     onReady?.(scene)
@@ -692,8 +726,9 @@ export default function CarModel3D({ captureRef, insetBottom, poster, plain = fa
           // If the HDRI can't be loaded, fall back to the studio lights instead of losing the car.
           <HdriBoundary fallback={<StudioLights />} onError={() => setEnvironmentReady(true)}>
             <Suspense fallback={null}>
-              <HdriEnvironment
+              <Hdri
                 file={environmentFile}
+                backgroundFile={backgroundFile}
                 groundY={-groundHeight}
                 captureHeight={environmentGround.captureHeight}
                 radius={environmentGround.radius}

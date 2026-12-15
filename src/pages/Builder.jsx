@@ -1,6 +1,6 @@
-import { useEffect, useId, useRef, useState, useSyncExternalStore } from 'react'
-import CarModel3D from '../components/CarModel3D.jsx'
+import { lazy, Suspense, useEffect, useId, useRef, useState, useSyncExternalStore } from 'react'
 import useIsPhone from '../components/useIsPhone.js'
+import LoadingPoster from '../components/LoadingPoster.jsx'
 import ShareBuildImage from '../components/ShareBuildImage.jsx'
 import ConfigIcon from '../components/ConfigIcons.jsx'
 import OptionGroup, { OptionPicture } from '../components/BuildOptions.jsx'
@@ -34,8 +34,71 @@ const FRAME_RADIUS = 2.7
 // (sets the photo's scale against the car; a typical tripod height, as the real value isn't known),
 // radius = how far the flat floor reaches before curving up into the sky.
 // Open spaces (plazas, car parks, roads) suit this; rooms and terraces bend when the camera moves.
-const HDRI = '/hdri/hdri.hdr'
 const HDRI_GROUND = { captureHeight: 1.7, radius: 25 }
+
+// The 3D viewer (and three.js with it) is a separate download, started only after the page itself has
+// loaded, so the still picture shows first (see useStart3DAfterLoad).
+const CarModel3D = lazy(() => import('../components/CarModel3D.jsx'))
+const POSTER = '/build/g63-loading.jpg'
+
+// Which files the 3D uses. Pick one with /build?assets=old (or new, ultra) to compare; the default is
+// DEFAULT_ASSETS. All of them are made from public/hdri/hdri.hdr and public/models/g63.glb by
+// scripts/make-hdri-assets.mjs and scripts/optimize-g63.mjs.
+//   environment   HDRI for the lighting and reflections
+//   background    sharp, already tone-mapped picture of the same HDRI shown around the car (optional;
+//                 without it the HDRI itself is shown)
+const ASSETS = {
+  // The original files (about 34 MB).
+  old: { environment: '/hdri/hdri.hdr', model: MODEL.originalUrl },
+  // 2K HDRI for lighting + 4K WebP background + smaller car (about 10 MB).
+  new: { environment: '/hdri/hdri-2k.hdr', background: '/hdri/hdri-bg-4k.webp', model: MODEL.url },
+  // One 4K Ultra HDR JPG (picture + gain map) for both lighting and background + smaller car (about 6 MB).
+  ultra: { environment: '/hdri/hdri-ultrahdr.jpg', model: MODEL.url },
+}
+const DEFAULT_ASSETS = 'new'
+const assetChoice = () => {
+  const name = new URLSearchParams(window.location.search).get('assets')
+  return ASSETS[name] ? name : DEFAULT_ASSETS
+}
+
+// The still picture of the car with the small "Loading your car…" box, shown until the 3D viewer's
+// code has arrived. It is the same picture and box CarModel3D shows while its files load, so the
+// hand-over is seamless, and the 3D then fades in over it.
+function StagePoster() {
+  return <LoadingPoster image={POSTER} show />
+}
+
+// false until the still picture has arrived and the page has loaded, plus a moment for the browser to
+// paint; then true, which mounts the 3D viewer and starts its downloads. (The Build page is its own
+// download, so the window's load event alone can fire before the picture has even been asked for.)
+function useStart3DAfterLoad() {
+  const [start, setStart] = useState(false)
+  useEffect(() => {
+    let cancelled = false
+    let idle = null
+    let timer = null
+    // Same address as the picture on screen, so this shares its download instead of repeating it.
+    const picture = new Image()
+    picture.src = POSTER
+    const pageLoaded = new Promise((resolve) => {
+      if (document.readyState === 'complete') resolve()
+      else window.addEventListener('load', resolve, { once: true })
+    })
+    // A picture that fails to load must not hold the 3D back.
+    Promise.all([picture.decode().catch(() => {}), pageLoaded]).then(() => {
+      if (cancelled) return
+      // Wait for a quiet moment (at most half a second) so the picture is painted first.
+      if (window.requestIdleCallback) idle = window.requestIdleCallback(() => setStart(true), { timeout: 500 })
+      else timer = setTimeout(() => setStart(true), 50)
+    })
+    return () => {
+      cancelled = true
+      if (idle != null) window.cancelIdleCallback(idle)
+      if (timer != null) clearTimeout(timer)
+    }
+  }, [])
+  return start
+}
 
 // Small picture for the summary list: the option's picture, colour sample or icon.
 function Thumb({ option, bodyColor }) {
@@ -182,6 +245,9 @@ export default function Builder() {
   const uid = useId()
   const isPhone = useIsPhone()
   const captureRef = useRef(null) // renders the configured car for the "Share your build" picture
+  const [assets] = useState(() => ASSETS[assetChoice()])
+  // false: the still picture with a loading box; true: the 3D viewer (which loads, then fades in).
+  const show3D = useStart3DAfterLoad()
   const vh = useViewportHeight()
   const heights = layerHeights(vh)
   const layerDrag = useLayerDrag(layerPos, setLayerPos, heights)
@@ -278,7 +344,10 @@ export default function Builder() {
     </div>
   )
   const note = <p className="cfg-note">Prices are estimates for entertainment. Final quote on WhatsApp.</p>
-  const shareImage = <ShareBuildImage captureRef={captureRef} items={items} total={total} buildKey={encodeSelection(selected)} />
+  // Before the 3D is loaded the picture has the list and total but no car, so it is made again after.
+  const shareImage = (
+    <ShareBuildImage captureRef={captureRef} items={items} total={total} buildKey={`${encodeSelection(selected)}${show3D ? ':3d' : ''}`} />
+  )
   const share = (
     <button type="button" className="cfg-share caption-link link-u" onClick={copyLink}>
       {copied ? 'Link copied' : 'Copy link to this build'}
@@ -292,30 +361,43 @@ export default function Builder() {
           <p className="eyebrow">Build your own</p>
           <h1 className="cfg-title">{MODEL.name}</h1>
         </div>
-        <CarModel3D
-          height="100%"
-          captureRef={captureRef}
-          // Phones: keep the car in the clear area above the floating options.
-          insetBottom={isPhone ? layerHeight : undefined}
-          // Still picture of the car shown (and faded out) while the 3D loads.
-          poster="/build/g63-loading.jpg"
-          cameraPosition={CAMERA}
-          frameRadius={FRAME_RADIUS}
-          view={MODEL.views[view.name]}
-          viewKey={view.n}
-          // Nothing turns by itself: the camera only moves when dragged, or to show a picked part.
-          rotate={false}
-          environmentFile={HDRI}
-          environmentGround={HDRI_GROUND}
-          unitScale={MODEL.metresPerUnit}
-          mirrors={MODEL.mirrors}
-          lookKey={encodeSelection(selected)}
-          bounceKey={bounceKey}
-        />
-        <p className="cfg-hint">Drag to turn · Scroll to zoom</p>
-        <button type="button" className="cfg-reset" onClick={() => showView('overview')}>
-          Reset view
-        </button>
+        {show3D ? (
+          // While the viewer's code downloads, the same still picture stays up (no flash).
+          <Suspense fallback={<StagePoster />}>
+            <CarModel3D
+              height="100%"
+              url={assets.model}
+              captureRef={captureRef}
+              // Phones: keep the car in the clear area above the floating options.
+              insetBottom={isPhone ? layerHeight : undefined}
+              // Still picture of the car shown (and faded out) while the 3D loads.
+              poster={POSTER}
+              cameraPosition={CAMERA}
+              frameRadius={FRAME_RADIUS}
+              view={MODEL.views[view.name]}
+              viewKey={view.n}
+              // Nothing turns by itself: the camera only moves when dragged, or to show a picked part.
+              rotate={false}
+              environmentFile={assets.environment}
+              backgroundFile={assets.background}
+              environmentGround={HDRI_GROUND}
+              unitScale={MODEL.metresPerUnit}
+              mirrors={MODEL.mirrors}
+              lookKey={encodeSelection(selected)}
+              bounceKey={bounceKey}
+            />
+          </Suspense>
+        ) : (
+          <StagePoster />
+        )}
+        {show3D && (
+          <>
+            <p className="cfg-hint">Drag to turn · Scroll to zoom</p>
+            <button type="button" className="cfg-reset" onClick={() => showView('overview')}>
+              Reset view
+            </button>
+          </>
+        )}
       </div>
 
       {isPhone ? (

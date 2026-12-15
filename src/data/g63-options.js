@@ -64,7 +64,11 @@
 export const BASE_PRICE = { name: 'Mercedes-AMG G 63 base price', priceUsd: 195550, estimate: true }
 
 export const MODEL = {
-  url: '/models/g63.glb',
+  // g63-opt.glb is the smaller copy made by scripts/optimize-g63.mjs (same parts and materials, the
+  // never-seen leftovers removed, lighter textures). originalUrl is the untouched export, kept for
+  // comparison (/build?assets=old).
+  url: '/models/g63-opt.glb',
+  originalUrl: '/models/g63.glb',
   name: 'Mercedes-AMG G 63',
   // Real-world size, so the car matches the photo environment (the Build page works in metres).
   // A 2019+ G 63 (W463A) is 4.873 m long with the spare wheel, 1.984 m wide and 1.966 m tall.

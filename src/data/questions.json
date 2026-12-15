@@ -18,6 +18,26 @@
   "model": "/guess/models/q4.glb",
   "options": ["Mercedes-Benz CLK 63 AMG Black Series", "Mercedes-Benz CLK 63 AMG", "Mercedes-Benz CLK GTR", "Mercedes-AMG CLK DTM"],
   "answer": "Mercedes-Benz CLK GTR"
+},
+{
+  "model": "/guess/models/q5.glb",
+  "options": ["Mercedes-AMG E 53", "Mercedes-AMG C 43", "Mercedes-AMG CLA 45", "Mercedes-AMG A 35"],
+  "answer": "Mercedes-AMG C 43"
+},
+{
+  "model": "/guess/models/q6.glb",
+  "options": ["Mercedes-Benz GLB", "Mercedes-Benz GLC", "Mercedes-Benz CLA", "Mercedes-Benz GLA"],
+  "answer": "Mercedes-Benz GLA"
+},
+{
+  "model": "/guess/models/q7.glb",
+  "options": ["Mercedes-Benz C 55 AMG", "Mercedes-Benz E 63 AMG", "Mercedes-Benz C 63 AMG", "Mercedes-Benz CLS 63 AMG"],
+  "answer": "Mercedes-Benz C 63 AMG"
+},
+{
+  "model": "/guess/models/q8.glb",
+  "options": ["Mercedes-Benz S-Class", "Mercedes-Benz E-Class", "Mercedes-Benz CLS", "Mercedes-Maybach S-Class"],
+  "answer": "Mercedes-Benz S-Class"
 }
 ]
 

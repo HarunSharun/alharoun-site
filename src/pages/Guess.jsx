@@ -1,8 +1,36 @@
-import { useEffect, useRef, useState } from 'react'
+import { lazy, Suspense, useEffect, useRef, useState } from 'react'
 import questions from '../data/questions.json'
 import { shareLink } from '../config.js'
-import GuessViewer from '../components/GuessViewer.jsx'
+import LoadingPoster from '../components/LoadingPoster.jsx'
 import useIsPhone from '../components/useIsPhone.js'
+
+// The 3D viewer (three.js, about 1 MB of code) loads separately, so the page and the car's still
+// picture show at once instead of waiting for it.
+const GuessViewer = lazy(() => import('../components/GuessViewer.jsx'))
+
+// Shown until the viewer's code has arrived: the same still picture and loading bar the viewer shows
+// while the car downloads, so the hand-over is seamless.
+function ViewerPlaceholder({ poster }) {
+  return (
+    <div style={{ position: 'relative', width: '100%', height: '100%', background: 'var(--viewer-bg)' }}>
+      <LoadingPoster image={poster} show fit="contain" />
+    </div>
+  )
+}
+
+// Start downloading today's car file as soon as the page opens, alongside the viewer's code, instead
+// of after it. The viewer's loader then gets the file from this download.
+function usePreloadModel(url) {
+  useEffect(() => {
+    if (!url || document.querySelector(`link[rel="preload"][href="${url}"]`)) return
+    const link = document.createElement('link')
+    link.rel = 'preload'
+    link.as = 'fetch'
+    link.href = url
+    link.crossOrigin = 'anonymous' // matches the loader's fetch, so the browser reuses this download
+    document.head.appendChild(link)
+  }, [url])
+}
 
 // Set to 0, 1, 2... to force one question while testing. Set back to null when done.
 const TEST_INDEX = null
@@ -77,6 +105,7 @@ export default function Guess() {
   const nextModel = questions[(day + 1) % questions.length].model
   const [picked, setPicked] = useState(null)
   const [streak, setStreak] = useState(readStreak())
+  usePreloadModel(q.model)
 
   function choose(option) {
     if (picked) return
@@ -105,14 +134,16 @@ export default function Guess() {
         <h1 className="sr-only">Guess the Mercedes</h1>
         <div className="guess-frame">
           {q.model ? (
-            <GuessViewer
-              url={q.model}
-              prefetch={nextModel}
-              poster={posterFor(q.model)}
-              phone
-              insetTop={topHeight ? topHeight + 12 : 0}
-              insetBottom={bottomHeight}
-            />
+            <Suspense fallback={<ViewerPlaceholder poster={posterFor(q.model)} />}>
+              <GuessViewer
+                url={q.model}
+                prefetch={nextModel}
+                poster={posterFor(q.model)}
+                phone
+                insetTop={topHeight ? topHeight + 12 : 0}
+                insetBottom={bottomHeight}
+              />
+            </Suspense>
           ) : (
             <img className="guess-image" src={q.image} alt="Which Mercedes is this?" />
           )}
@@ -174,7 +205,9 @@ export default function Guess() {
       <div className="guess-layout">
         <div className="guess-stage">
           {q.model ? (
-            <GuessViewer url={q.model} prefetch={nextModel} poster={posterFor(q.model)} />
+            <Suspense fallback={<ViewerPlaceholder poster={posterFor(q.model)} />}>
+              <GuessViewer url={q.model} prefetch={nextModel} poster={posterFor(q.model)} />
+            </Suspense>
           ) : (
             <img className="guess-image" src={q.image} alt="Which Mercedes is this?" />
           )}

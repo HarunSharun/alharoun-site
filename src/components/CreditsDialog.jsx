@@ -6,33 +6,13 @@ const CC_BY = { name: 'CC BY 4.0', url: 'https://creativecommons.org/licenses/by
 
 const CREDITS = [
   {
-    group: 'Build page and home page',
+    group: 'Build page',
     items: [
       {
         title: 'Mercedes Benz G-Class Amg G 63',
         author: 'JustRashen',
         note: 'Main car',
         url: 'https://sketchfab.com/3d-models/mercedes-benz-g-class-amg-g-63-3f7e69ff229e4c56a5dc69ce273993b0',
-      },
-      {
-        title: 'Mercedes-Benz C-Class 2020',
-        author: 'ItsDiyor',
-        url: 'https://sketchfab.com/3d-models/mercedes-benz-c-class-2020-19d59344b7554e6ab614a6cc02e7ad0a',
-      },
-      {
-        title: 'Mercedes-Benz GLA-Class 2020',
-        author: 'ItsDiyor',
-        url: 'https://sketchfab.com/3d-models/mercedes-benz-gla-class-2020-ab7b5df3ba634f38a14effde3d542466',
-      },
-      {
-        title: 'Mercedes Benz C63 AMG',
-        author: 'LuizZed36',
-        url: 'https://sketchfab.com/3d-models/mercedes-benz-c63-amg-38eb721c70d34046a60ef7a8984024c5',
-      },
-      {
-        title: 'Mercedes-Benz S-Class 2020',
-        author: 'ItsDiyor',
-        url: 'https://sketchfab.com/3d-models/mercedes-benz-s-class-2020-d5eb89fc81c84ccaacaad82a833fd0bb',
       },
       {
         title: 'Mercedes AMG GT Black Series Tyre',
@@ -56,6 +36,26 @@ const CREDITS = [
       { title: 'Mercedes-Benz SSK', author: 'freeReef', url: '' },
       { title: 'Mercedes-Benz W196', author: 'The_Nuke_Remolacha', url: '' },
       { title: 'Mercedes-Benz CLK GTR', author: 'Dave Love SketchFab', url: 'https://skfb.ly/pLHO8' },
+      {
+        title: 'Mercedes-Benz C-Class 2020',
+        author: 'ItsDiyor',
+        url: 'https://sketchfab.com/3d-models/mercedes-benz-c-class-2020-19d59344b7554e6ab614a6cc02e7ad0a',
+      },
+      {
+        title: 'Mercedes-Benz GLA-Class 2020',
+        author: 'ItsDiyor',
+        url: 'https://sketchfab.com/3d-models/mercedes-benz-gla-class-2020-ab7b5df3ba634f38a14effde3d542466',
+      },
+      {
+        title: 'Mercedes Benz C63 AMG',
+        author: 'LuizZed36',
+        url: 'https://sketchfab.com/3d-models/mercedes-benz-c63-amg-38eb721c70d34046a60ef7a8984024c5',
+      },
+      {
+        title: 'Mercedes-Benz S-Class 2020',
+        author: 'ItsDiyor',
+        url: 'https://sketchfab.com/3d-models/mercedes-benz-s-class-2020-d5eb89fc81c84ccaacaad82a833fd0bb',
+      },
     ],
   },
 ]
