@@ -125,7 +125,7 @@ export default function CarDetail({ car, onClose }) {
                 }}
               >
                 {photos.map((src, i) => (
-                  <Picture key={i} src={src} alt={`${name}, photo ${i + 1} of ${photos.length}`} data-index={i} />
+                  <Picture key={i} src={src} alt={`${name}, photo ${i + 1} of ${photos.length}`} data-index={i} sizes="(max-width: 900px) 100vw, 900px" />
                 ))}
               </div>
               {(sold || reserved) && <span className="cd-badge">{sold ? 'Sold' : 'Reserved'}</span>}

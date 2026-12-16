@@ -106,7 +106,7 @@ export function CarCard({ car }) {
             onKeyDown={openWithKeys}
           >
             {photos.map((src, i) => (
-              <Picture key={src} src={src} alt={`${name}, photo ${i + 1} of ${photos.length}`} data-index={i} />
+              <Picture key={src} src={src} alt={`${name}, photo ${i + 1} of ${photos.length}`} data-index={i} sizes="(max-width: 560px) 100vw, 420px" />
             ))}
           </div>
         ) : (

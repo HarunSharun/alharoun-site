@@ -5,3 +5,9 @@
   # sharp (used to make the car preview pictures) has to be installed, not bundled.
   external_node_modules = ["sharp"]
   node_bundler = "esbuild"
+
+# Car photos uploaded on the admin page are stored full size in Supabase. The site asks Netlify's
+# image service (/.netlify/images) for smaller copies of them (see src/components/Picture.jsx);
+# this allows it for that photo bucket only. The originals are not changed.
+[images]
+  remote_images = ["https://rzmxduhwrhjtzwphlqqc\\.supabase\\.co/storage/v1/object/public/car-photos/.*"]
